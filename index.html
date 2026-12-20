@@ -3033,7 +3033,10 @@ window.saveTeacher = () => {
             const pIdx = document.getElementById('stuModalPeriod').value;
 
             if (!window.appState.fixedSchedule) window.appState.fixedSchedule = {};
-            if (window.appState.studentFixedSchedule) delete window.appState.studentFixedSchedule[`${room}_${dIdx}_${pIdx}`];
+            const sKey = `${room}_${dIdx}_${pIdx}`;
+            if (window.appState.studentFixedSchedule && window.appState.studentFixedSchedule[sKey]?.type !== 'open') {
+                delete window.appState.studentFixedSchedule[sKey];
+            }
 
             window.appState.fixedSchedule[`${obj.tName}_${dIdx}_${pIdx}`] = {
                 type: 'subject',
