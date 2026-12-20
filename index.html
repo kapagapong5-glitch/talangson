@@ -4388,7 +4388,7 @@ window.saveTeacher = () => {
                 cols: config.cols 
             };
         };
-        // สร้างและดาวน์โหลดไฟล์ PDF ทันที (A4 แนวนอน เต็มพื้นที่ 1/4/9 ตารางต่อหน้า)
+        // สร้างและดาวน์โหลดไฟล์ PDF ทันที (แก้ปัญหาตัวหนังสือไทยแหว่งใน html2canvas 100%)
         window.executeDownload = async () => {
             const exportData = window.buildExportData();
             const config = {
@@ -4417,15 +4417,17 @@ window.saveTeacher = () => {
             }
 
             window.showLoader();
+            if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
             const periodsCount = parseInt(window.appState.config?.periods) || 9;
             const weekDays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.'];
 
-            // สัดส่วนเต็มหน้า A4 แนวนอน (1122 x 793 px) ใช้พื้นที่คุ้มค่า 100%
+            // สัดส่วนเต็มหน้า A4 แนวนอน (1122 x 793 px) เผื่อ line-height สำหรับสระภาษาไทย
             const layout = config.cols === 1
-                ? { cols: 1, rows: 1, perPage: 1, pad: '24px', gap: '0px', cardPad: '18px 22px', titleSz: '20px', subSz: '15px', thSz: '13px', timeSz: '10px', cellSz: '13px', subCellSz: '11px' }
+                ? { cols: 1, rows: 1, perPage: 1, pad: '22px', gap: '0px', cardPad: '16px 20px', titleSz: '19px', subSz: '14px', thSz: '12px', timeSz: '9.5px', cellSz: '12px', subCellSz: '10px', thPad: '6px 2px', tdPad: '4px 2px' }
                 : config.cols === 2
-                ? { cols: 2, rows: 2, perPage: 4, pad: '18px', gap: '14px', cardPad: '10px 12px', titleSz: '13px', subSz: '11px', thSz: '9.5px', timeSz: '7.5px', cellSz: '10px', subCellSz: '8.5px' }
-                : { cols: 3, rows: 3, perPage: 9, pad: '14px', gap: '10px', cardPad: '6px 7px', titleSz: '10px', subSz: '8.5px', thSz: '7.5px', timeSz: '6px', cellSz: '7.5px', subCellSz: '6.5px' };
+                ? { cols: 2, rows: 2, perPage: 4, pad: '16px', gap: '12px', cardPad: '8px 10px', titleSz: '12px', subSz: '10px', thSz: '9px', timeSz: '7px', cellSz: '9px', subCellSz: '7.5px', thPad: '4px 1px', tdPad: '2px 1px' }
+                : { cols: 3, rows: 3, perPage: 9, pad: '12px', gap: '8px', cardPad: '5px 6px', titleSz: '9.5px', subSz: '8px', thSz: '7px', timeSz: '5.5px', cellSz: '7px', subCellSz: '6px', thPad: '3px 1px', tdPad: '1px' };
 
             const buildCard = (keyName) => {
                 const targetData = targetObj[keyName];
@@ -4434,65 +4436,67 @@ window.saveTeacher = () => {
                               currentExportTab === 'student' ? `ตารางเรียนนักเรียนชั้น ${keyName}` :
                               `ตารางการใช้ห้อง: ${keyName}`;
 
-                let html = `<div style="border:1.5px solid #000; padding:${layout.cardPad}; background:#fff; display:flex; flex-direction:column; height:100%; box-sizing:border-box; font-family:'Prompt',sans-serif;">
-                    <div style="text-align:center; margin-bottom:4px; line-height:1.2; flex-shrink:0;">
+                let html = `<div style="border:1.5px solid #000; padding:${layout.cardPad}; background:#fff; display:flex; flex-direction:column; height:100%; box-sizing:border-box; font-family:'Prompt',sans-serif; color:#000;">
+                    <div style="text-align:center; margin-bottom:5px; line-height:1.35; flex-shrink:0;">
                         ${config.schoolName ? `<div style="font-weight:700; font-size:${layout.titleSz};">${escapeHtml(config.schoolName)}</div>` : ''}
                         ${config.year ? `<div style="font-weight:600; font-size:${layout.subSz};">${escapeHtml(config.year)}</div>` : ''}
                         <div style="font-weight:700; font-size:${layout.subSz};">${escapeHtml(title)}</div>
                     </div>
                     <table style="width:100%; flex:1; border-collapse:collapse; table-layout:fixed; border:1px solid #000;">
                         <thead>
-                            <tr style="height:14%;">
-                                <th style="width:7%; border:1px solid #000; font-size:${layout.thSz}; font-weight:700; background:#f3f4f6;">วัน</th>`;
+                            <tr>
+                                <th style="width:7%; border:1px solid #000; font-size:${layout.thSz}; font-weight:700; background:#f3f4f6; padding:${layout.thPad}; line-height:1.3;">วัน</th>`;
                 for (let p = 1; p <= periodsCount; p++) {
                     let timeStr = window.appState.periodTimes?.[p - 1] || '';
-                    html += `<th style="border:1px solid #000; font-size:${layout.thSz}; font-weight:700; padding:1px;">
+                    html += `<th style="border:1px solid #000; font-size:${layout.thSz}; font-weight:700; padding:${layout.thPad}; line-height:1.3;">
                         <div>คาบ ${p}</div>
                         <div style="font-size:${layout.timeSz}; font-weight:400; white-space:nowrap;">${timeStr}</div>
                     </th>`;
                 }
                 html += `</tr></thead><tbody>`;
 
+                const lineStyle = (sz, extra = '') => `font-size:${sz}; line-height:1.3; display:block; ${extra}`;
+
                 weekDays.forEach((day, dIdx) => {
-                    html += `<tr style="height:17.2%;"><td style="border:1px solid #000; font-weight:700; font-size:${layout.thSz}; background:#fafafa; text-align:center;">${day}</td>`;
+                    html += `<tr><td style="border:1px solid #000; font-weight:700; font-size:${layout.thSz}; background:#fafafa; text-align:center; vertical-align:middle; padding:${layout.tdPad};">${day}</td>`;
                     for (let p = 1; p <= periodsCount; p++) {
                         let cell = targetData[`${dIdx}_${p}`];
                         let content = '';
                         if (cell) {
                             if (config.tab === 'teacher') {
-                                if (config.showSubjAbbr) content += `<div style="font-weight:700; font-size:${layout.cellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjAbbr)}</div>`;
-                                if (config.showSubjCode && cell.subjCode) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjCode)}</div>`;
-                                if (config.showStudentRoom && cell.sRoom) content += `<div style="font-weight:700; font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.sRoom)}</div>`;
-                                if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-') content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">(${escapeHtml(cell.pRoom)})</div>`;
+                                if (config.showSubjAbbr) content += `<span style="${lineStyle(layout.cellSz, 'font-weight:700;')}">${escapeHtml(cell.subjAbbr)}</span>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<span style="${lineStyle(layout.subCellSz)}">${escapeHtml(cell.subjCode)}</span>`;
+                                if (config.showStudentRoom && cell.sRoom) content += `<span style="${lineStyle(layout.subCellSz, 'font-weight:700;')}">${escapeHtml(cell.sRoom)}</span>`;
+                                if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-') content += `<span style="${lineStyle(layout.subCellSz)}">(${escapeHtml(cell.pRoom)})</span>`;
                             } else if (config.tab === 'student') {
-                                if (config.showSubjAbbr) content += `<div style="font-weight:700; font-size:${layout.cellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjAbbr)}</div>`;
-                                if (config.showSubjCode && cell.subjCode) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjCode)}</div>`;
+                                if (config.showSubjAbbr) content += `<span style="${lineStyle(layout.cellSz, 'font-weight:700;')}">${escapeHtml(cell.subjAbbr)}</span>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<span style="${lineStyle(layout.subCellSz)}">${escapeHtml(cell.subjCode)}</span>`;
                                 if (!cell.isActivity && config.showTeacherName) {
                                     let tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
-                                    if (tn) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; color:#374151; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(tn)}</div>`;
+                                    if (tn) content += `<span style="${lineStyle(layout.subCellSz, 'color:#374151;')}">${escapeHtml(tn)}</span>`;
                                 }
                                 if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-' && cell.pRoom !== 'ลานกิจกรรม') {
-                                    content += `<div style="font-weight:600; font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">(${escapeHtml(cell.pRoom)})</div>`;
+                                    content += `<span style="${lineStyle(layout.subCellSz, 'font-weight:600;')}">(${escapeHtml(cell.pRoom)})</span>`;
                                 }
                             } else if (config.tab === 'room') {
-                                if (config.showSubjAbbr) content += `<div style="font-weight:700; font-size:${layout.cellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjAbbr)}</div>`;
-                                if (config.showSubjCode && cell.subjCode) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjCode)}</div>`;
+                                if (config.showSubjAbbr) content += `<span style="${lineStyle(layout.cellSz, 'font-weight:700;')}">${escapeHtml(cell.subjAbbr)}</span>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<span style="${lineStyle(layout.subCellSz)}">${escapeHtml(cell.subjCode)}</span>`;
                                 if (!cell.isActivity && config.showTeacherName) {
                                     let tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
-                                    if (tn) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; color:#374151; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(tn)}</div>`;
+                                    if (tn) content += `<span style="${lineStyle(layout.subCellSz, 'color:#374151;')}">${escapeHtml(tn)}</span>`;
                                 }
-                                if (config.showStudentRoom) content += `<div style="font-weight:700; font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.sRoom)}</div>`;
+                                if (config.showStudentRoom) content += `<span style="${lineStyle(layout.subCellSz, 'font-weight:700;')}">${escapeHtml(cell.sRoom)}</span>`;
                             }
                         } else if (config.tab === 'student') {
                             content = `<span style="color:#9ca3af; font-size:${layout.subCellSz};">ว่าง</span>`;
                         }
-                        html += `<td style="border:1px solid #000; text-align:center; vertical-align:middle; padding:1px; overflow:hidden;">${content}</td>`;
+                        html += `<td style="border:1px solid #000; text-align:center; vertical-align:middle; padding:${layout.tdPad};">${content}</td>`;
                     }
                     html += `</tr>`;
                 });
 
                 html += `</tbody></table>`;
-                if (config.footer) html += `<div style="text-align:right; font-size:${layout.subCellSz}; margin-top:3px; flex-shrink:0;">${escapeHtml(config.footer)}</div>`;
+                if (config.footer) html += `<div style="text-align:right; font-size:${layout.subCellSz}; margin-top:4px; line-height:1.3; flex-shrink:0;">${escapeHtml(config.footer)}</div>`;
                 html += `</div>`;
                 return html;
             };
@@ -4501,7 +4505,6 @@ window.saveTeacher = () => {
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
-                // กล่องจำลองหน้า A4 นอกจอสำหรับจับภาพทีละแผ่น
                 const stage = document.createElement('div');
                 stage.style.cssText = 'position:fixed; left:-9999px; top:0; width:1122px; height:793px; background:#fff; z-index:-1;';
                 document.body.appendChild(stage);
@@ -4515,7 +4518,7 @@ window.saveTeacher = () => {
                     stage.innerHTML = sheetHtml;
 
                     const canvas = await html2canvas(stage.firstElementChild, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    const imgData = canvas.toDataURL('image/jpeg', 0.98);
                     if (pageIdx > 0) pdf.addPage();
                     pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210);
                 }
