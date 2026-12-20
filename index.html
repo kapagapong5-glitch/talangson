@@ -4401,8 +4401,8 @@ window.saveTeacher = () => {
                 return btoa(binary);
             };
             const [regRes, boldRes] = await Promise.all([
-                fetch('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/prompt/Prompt-Regular.ttf'),
-                fetch('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/prompt/Prompt-Bold.ttf')
+                fetch('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/Sarabun-Regular.ttf'),
+                fetch('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/Sarabun-Bold.ttf')
             ]);
             if (!regRes.ok || !boldRes.ok) throw new Error('ไม่สามารถโหลดฟอนต์ภาษาไทยได้ กรุณาตรวจสอบอินเทอร์เน็ต');
             window._thaiFontCache = {
@@ -4599,7 +4599,7 @@ window.saveTeacher = () => {
                                     const step = Math.min(layout.lineGap, (rowH - 1.2) / lines.length);
                                     const startY = rMid - ((lines.length - 1) * step) / 2;
                                     lines.forEach((ln, idx) => {
-                                        drawFitText(ln.text, colCX, startY + (idx * step), maxTextW, ln.fs, ln.style, ln.color || [0, 0, 0]);
+                                        drawFitText(ln.text, colCX, startY + (idx * step), maxTextW, ln.fs, 'normal', ln.color || [0, 0, 0]);
                                     });
                                 }
                             } else if (config.tab === 'student') {
