@@ -1423,6 +1423,7 @@ function goToStep(step) {
                 // ถ้ารีเซตขั้น 1, 2, 3 ต้องล้างคาบบังคับ (ขั้น 3)
                 if (step === 1 || step === 2 || step === 3) {
                     window.appState.fixedSchedule = {};
+                    window.appState.studentFixedSchedule = {};
                     window.appState.lockedTeachers = {};
                 }
                 
@@ -1434,6 +1435,7 @@ function goToStep(step) {
                 // ถ้ารีเซตขั้นใดๆ (1-5) ต้องล้างห้องเรียน (ขั้น 5) เสมอ เพราะเกี่ยวโยงกับตาราง
                 if (step >= 1 && step <= 5) {
                     window.appState.assignedRooms = {};
+                    window.appState.roomStatus = {};
                     window.appState.roomMappingConfig = { classRooms: {}, teacherRooms: {} };
                 }
 
