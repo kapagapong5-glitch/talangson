@@ -51,20 +51,57 @@
             100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
 
-        /* --- CSS สำหรับการจัดหน้ากระดาษตอน Download เป็น PDF --- */
+        /* --- CSS สำหรับการจัดหน้ากระดาษตอน Download เป็น PDF (กรอบนอกคมชัด + ขนาดเท่ากันทุกตาราง) --- */
         @media print {
-            body * { visibility: hidden; } /* ซ่อนทุกอย่างบนหน้าเว็บ */
-            #printArea, #printArea * { visibility: visible; } /* แสดงเฉพาะพื้นที่พิมพ์ */
+            @page { size: A4 landscape; margin: 7mm; }
+            body { background: #fff !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body > *:not(#printArea) { display: none !important; }
             #printArea {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                margin: 0;
-                padding: 0;
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
-            .print-page-break { page-break-inside: avoid; break-inside: avoid; margin-bottom: 20px; } /* ป้องกันตารางขาดครึ่งหน้า */
-            @page { size: A4; margin: 10mm; } /* ตั้งค่ากระดาษ A4 */
+            .pdf-sheet {
+                display: grid;
+                gap: 7mm;
+                width: 100%;
+                page-break-after: always;
+                break-after: page;
+            }
+            .pdf-sheet:last-child { page-break-after: auto; break-after: auto; }
+            .pdf-card {
+                border: 1.5px solid #000;
+                padding: 8px 10px 10px 10px;
+                background: #fff;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            .pdf-table {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+                border: 1px solid #000;
+            }
+            .pdf-table th, .pdf-table td {
+                border: 1px solid #000;
+                text-align: center;
+                vertical-align: middle;
+                overflow: hidden;
+                padding: 2px 1px;
+            }
+            .pdf-cell-line {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                display: block;
+                line-height: 1.15;
+            }
         }
     </style>
 </head>
@@ -490,6 +527,18 @@
                         <button onclick="openRoomSettingsModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition shadow flex items-center font-medium">
                             <i class="fa-solid fa-gear mr-2"></i>ตั้งค่าระบบห้อง
                         </button>
+                        <button onclick="autoFillEmptyRooms()" class="bg-sky-600 text-white px-3.5 py-2 rounded-lg hover:bg-sky-700 transition shadow flex items-center text-sm font-bold" title="สุ่มห้องที่ว่างในคาบนั้นมาเติมให้ทุกช่องที่ยังไม่ได้ระบุห้อง">
+                            <i class="fa-solid fa-wand-sparkles mr-1.5"></i>เติมห้องว่างอัตโนมัติ
+                        </button>
+
+                        <div class="flex items-center space-x-1.5 border-l pl-3 border-gray-200">
+                            <label class="text-xs text-gray-600 font-bold">กรอง:</label>
+                            <select id="filterStep5" class="border border-gray-300 rounded-md p-1.5 text-xs font-bold text-gray-700 bg-gray-50" onchange="renderStep5Grid()">
+                                <option value="all">แสดงครูทุกคน</option>
+                                <option value="issues">เฉพาะที่มีปัญหา (ชน/ผลัก/ยังไม่ลง)</option>
+                                <option value="empty">เฉพาะที่ยังไม่ระบุห้อง</option>
+                            </select>
+                        </div>
                         
                         <div class="flex items-center space-x-2 border-l pl-3 border-gray-200">
                             <label class="text-sm text-gray-600 font-medium">มุมมอง:</label>
@@ -1052,16 +1101,26 @@
             </div>
         </div>
         
-        <div id="customPromptModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden z-[100] flex items-center justify-center backdrop-blur-sm transition-opacity">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xs overflow-hidden transform scale-95 transition-transform" id="promptModalContent">
-                <div class="p-5 text-center">
-                    <h3 class="text-lg font-bold text-indigo-800 mb-1" id="promptTitle">ระบุห้องเรียน</h3>
-                    <p class="text-xs text-gray-500 mb-4" id="promptSubtitle">แก้ไขห้องสำหรับคาบนี้</p>
-                    <input type="text" id="promptInput" placeholder="เช่น 215, สนาม, ลานกิจกรรม" class="w-full border border-gray-300 rounded-lg p-2.5 text-center font-bold text-gray-700 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
+        <div id="customPromptModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" id="promptModalContent">
+                <div class="p-5">
+                    <h3 class="text-lg font-bold text-indigo-800 text-center mb-1" id="promptTitle">ระบุห้องเรียน</h3>
+                    <p class="text-xs text-gray-500 text-center mb-3" id="promptSubtitle">พิมพ์ชื่อห้อง หรือจิ้มเลือกจากห้องที่ว่างด้านล่าง</p>
+                    <input type="text" id="promptInput" placeholder="เช่น 215, สนาม, ลานกิจกรรม" class="w-full border border-gray-300 rounded-lg p-2.5 text-center font-bold text-gray-700 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50" onkeypress="if(event.key==='Enter') closeCustomPrompt(this.value)">
+                    
+                    <!-- ปุ่มเลือกห้องที่ว่าง 100% ในวันและคาบนั้น -->
+                    <div class="mt-4">
+                        <div class="text-xs font-bold text-emerald-700 mb-1.5 flex items-center">
+                            <i class="fa-solid fa-circle-check mr-1.5"></i>ห้องที่ว่างอยู่ในคาบนี้ (คลิกเพื่อเลือกทันที):
+                        </div>
+                        <div id="freeRoomsQuickList" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-emerald-50/60 border border-emerald-200 rounded-xl">
+                            <!-- สร้างอัตโนมัติด้วย JS -->
+                        </div>
+                    </div>
                 </div>
-                <div class="bg-gray-50 px-5 py-3 flex space-x-2">
-                    <button onclick="closeCustomPrompt(null)" class="w-1/2 bg-gray-200 text-gray-700 font-medium py-2 rounded-xl hover:bg-gray-300 transition">ยกเลิก</button>
-                    <button onclick="closeCustomPrompt(document.getElementById('promptInput').value)" class="w-1/2 bg-indigo-600 text-white font-medium py-2 rounded-xl hover:bg-indigo-700 transition">บันทึก</button>
+                <div class="bg-gray-50 px-5 py-3 flex space-x-2 border-t">
+                    <button onclick="closeCustomPrompt(null)" class="w-1/2 bg-gray-200 text-gray-700 font-medium py-2 rounded-xl hover:bg-gray-300 transition text-sm">ยกเลิก</button>
+                    <button onclick="closeCustomPrompt(document.getElementById('promptInput').value)" class="w-1/2 bg-indigo-600 text-white font-bold py-2 rounded-xl hover:bg-indigo-700 transition text-sm">บันทึก</button>
                 </div>
             </div>
         </div>
@@ -3490,15 +3549,16 @@ window.saveTeacher = () => {
             window.autoSave();
         };
 
-        // ฟังก์ชันวาดตารางทั้งหมดของครูทุกคน (แสดงครบทุกคนเสมอ)
         window.renderStep5Grid = () => {
             const container = document.getElementById('step5GridsContainer');
             if(!container) return;
-            const cols = document.getElementById('gridColsStep5')?.value || 2; 
+            const cols = document.getElementById('gridColsStep5')?.value || 2;
+            const filterMode = document.getElementById('filterStep5')?.value || 'all';
             container.className = `grid gap-6 mt-2 p-2 grid-cols-1 xl:grid-cols-${cols}`;
             container.innerHTML = '';
             
             if (!window.appState.assignedRooms) window.appState.assignedRooms = {};
+            if (!window.appState.roomStatus) window.appState.roomStatus = {};
             if (!window.appState.generatedSchedule || Object.keys(window.appState.generatedSchedule).length === 0) {
                 container.innerHTML = `
                     <div class="col-span-full flex flex-col items-center justify-center h-64 text-gray-400">
@@ -3508,33 +3568,51 @@ window.saveTeacher = () => {
                 return;
             }
             const periodsCount = parseInt(window.appState.config?.periods) || 9;
-            
-            // ดึงรายชื่อครูทุกคนแบบไม่ซ้ำ
             const uniqueTeacherNames = [...new Set((window.appState.teachers || []).map(t => t.name).filter(n => n))];
             if (uniqueTeacherNames.length === 0) {
                 container.innerHTML = `<div class="col-span-full text-center text-gray-500 py-10">ไม่พบรายชื่อครูผู้สอน</div>`;
                 return;
             }
             const teacherSubjCodes = {};
-            (window.appState.teachers || []).forEach(t => {
-                if (t && t.subjCode) teacherSubjCodes[t.name] = t.subjCode;
-            });
+            (window.appState.teachers || []).forEach(t => { if (t && t.subjCode) teacherSubjCodes[t.name] = t.subjCode; });
             const weekDays = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'];
-            // 🌟 อัปเดตรายชื่อครูใส่ในช่องค้นหา Datalist ของหน้า 5
             const l5 = document.getElementById('listStep5');
-            if(l5) { 
-                l5.innerHTML = ''; 
-                uniqueTeacherNames.forEach(t => l5.innerHTML += `<option value="${t}">`); 
+            if(l5) {
+                l5.innerHTML = '';
+                uniqueTeacherNames.forEach(t => l5.innerHTML += `<option value="${t}">`);
             }
-            // วาดตารางของครูทุกคน
+
+            let renderedCount = 0;
             uniqueTeacherNames.forEach(teacherName => {
+                // เช็คเงื่อนไขตัวกรอง
+                if (filterMode !== 'all') {
+                    let hasIssue = false, hasEmpty = false;
+                    for (let d = 0; d < 5; d++) {
+                        for (let p = 1; p <= periodsCount; p++) {
+                            const k = `${teacherName}_${d}_${p}`;
+                            const cd = window.appState.generatedSchedule[k];
+                            if (cd && cd.type === 'subject' && !cd.isVirtualFree && !cd.isActivity) {
+                                const pr = window.appState.assignedRooms[k] || cd.room || '';
+                                const st = window.appState.roomStatus[k] || 'normal';
+                                if (!pr || pr === '-') hasEmpty = true;
+                                if (st === 'pushed' || st === 'conflict' || !pr || pr === '-') hasIssue = true;
+                            }
+                        }
+                    }
+                    if (filterMode === 'issues' && !hasIssue) return;
+                    if (filterMode === 'empty' && !hasEmpty) return;
+                }
+
+                renderedCount++;
                 let tableHTML = `
                     <div id="room_card_${teacherName}" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
-                        <div class="flex justify-between items-center p-3 bg-indigo-50 border-b border-indigo-100">
+                        <div class="flex flex-wrap justify-between items-center gap-2 p-3 bg-indigo-50 border-b border-indigo-100">
                             <h4 class="font-bold text-indigo-900 text-sm flex items-center">
                                 <i class="fa-solid fa-chalkboard-user mr-2 text-indigo-500"></i>${teacherName}
                             </h4>
-                            <span class="text-xs text-gray-400 font-medium">คลิกที่ช่องห้องเพื่อแก้ไข</span>
+                            <button onclick="assignSingleRoomToTeacher('${teacherName}')" class="bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-300 px-2.5 py-1 rounded-lg text-xs font-bold transition shadow-xs flex items-center" title="กำหนดห้องเดียวให้ทุกคาบที่ยังว่างของครูท่านนี้">
+                                <i class="fa-solid fa-door-open mr-1"></i>ลงห้องเดียวทั้งตาราง
+                            </button>
                         </div>
                         <div class="overflow-x-auto p-3 bg-gray-50/30 flex-grow">
                             <table class="w-full text-sm text-center border-collapse min-w-[700px]">
@@ -3573,24 +3651,28 @@ window.saveTeacher = () => {
                                 let subjAbbr = cellData.subjName || (parts.length > 1 ? parts.slice(0, -1).join(' ') : cellData.label); 
                                 let rawRoom = cellData.targetRooms !== undefined ? cellData.targetRooms : (parts.length > 1 ? parts[parts.length - 1] : "");
                                 let displayRoom = window.formatSmartRoomDisplay ? window.formatSmartRoomDisplay(rawRoom) : rawRoom;
-                                
                                 let subjCode = cellData.subjCode !== undefined ? cellData.subjCode : (cellData.isActivity ? "" : (teacherSubjCodes[teacherName] || ""));
                                 let pRoom = (window.appState.assignedRooms && window.appState.assignedRooms[key]) ? window.appState.assignedRooms[key] : (cellData.room || "");
                                 let cardColor = cellData.isActivity ? "bg-purple-50 border-purple-200" : "bg-indigo-50 border-indigo-200";
                                 let txtColor = cellData.isActivity ? "text-purple-800" : "text-indigo-800";
                                 let rStatus = window.appState.roomStatus ? window.appState.roomStatus[key] : 'normal';
                                 let roomBadge = '';
+
                                 if (pRoom && pRoom !== "-") {
                                     if (rStatus === 'pushed') {
                                         roomBadge = `<div class="bg-amber-100 border-2 border-amber-500 rounded px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 cursor-pointer hover:bg-amber-200 w-11/12 text-center truncate shadow-sm" onclick="openRoomPrompt('${key}', '${pRoom}')" title="โดนผลักออกจากห้องเดิมเพราะคาบชน (คลิกเพื่อแก้ไข)">⇄ ${pRoom}</div>`;
                                     } else if (rStatus === 'conflict') {
                                         roomBadge = `<div class="bg-red-100 border-2 border-red-500 rounded px-1.5 py-0.5 text-[10px] font-extrabold text-red-700 cursor-pointer animate-pulse w-11/12 text-center truncate shadow-sm" onclick="openRoomPrompt('${key}', '${pRoom}')" title="ห้องชนและไม่มีห้องว่างเหลือ (คลิกเพื่อแก้ไข)">⚠️ ${pRoom}</div>`;
+                                    } else if (rStatus === 'autofill') {
+                                        roomBadge = `<div class="bg-sky-100 border border-sky-400 rounded px-1.5 py-0.5 text-[10px] font-extrabold text-sky-800 cursor-pointer hover:bg-sky-200 w-11/12 text-center truncate shadow-sm" onclick="openRoomPrompt('${key}', '${pRoom}')" title="ระบบสุ่มเติมห้องว่างให้อัตโนมัติ (คลิกเพื่อแก้ไข)">✨ ${pRoom}</div>`;
                                     } else {
-                                        roomBadge = `<div class="bg-white border border-orange-300 rounded px-1.5 py-0.5 text-[10px] font-extrabold text-orange-600 cursor-pointer hover:bg-orange-50 w-11/12 text-center truncate shadow-sm" onclick="openRoomPrompt('${key}', '${pRoom}')" title="คลิกเพื่อแก้ไขห้อง">${pRoom}</div>`;
+                                        let lockIco = cellData.requiredRoom ? '🔒' : '';
+                                        roomBadge = `<div class="bg-white border border-orange-300 rounded px-1.5 py-0.5 text-[10px] font-extrabold text-orange-600 cursor-pointer hover:bg-orange-50 w-11/12 text-center truncate shadow-sm" onclick="openRoomPrompt('${key}', '${pRoom}')" title="คลิกเพื่อแก้ไขห้อง">${lockIco}${pRoom}</div>`;
                                     }
                                 } else {
                                     roomBadge = `<div class="bg-white/80 border border-dashed border-gray-400 rounded px-1.5 py-0.5 text-[10px] font-bold text-gray-400 cursor-pointer hover:border-indigo-500 hover:text-indigo-600 w-11/12 text-center truncate" onclick="openRoomPrompt('${key}', '')" title="คลิกเพื่อกำหนดห้อง">${pRoom === '-' ? 'ไม่ระบุ' : '+ ระบุห้อง'}</div>`;
                                 }
+
                                 cellContent = `
                                     <div class="w-full h-full p-0.5" title="${rawRoom ? 'ห้อง: ' + rawRoom : subjAbbr}">
                                         <div class="${cardColor} border rounded-md h-full w-full flex flex-col items-center justify-center shadow-sm py-1 px-0.5">
@@ -3609,11 +3691,60 @@ window.saveTeacher = () => {
                 tableHTML += `</tbody></table></div></div>`;
                 container.innerHTML += tableHTML;
             });
+
+            if (renderedCount === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-14 text-emerald-600 font-bold text-lg"><i class="fa-solid fa-circle-check text-3xl block mb-2"></i>ยอดเยี่ยม! ไม่มีตารางครูที่ติดปัญหาในหมวดนี้ครับ</div>`;
+            }
+        };
+        // ฟังก์ชันกลาง: ดึงคลังห้องปกติทั้งหมด และหาห้องที่ว่างในวัน d คาบ p
+        window.getFreeRoomsForSlot = (d, p, ignoreKey = '') => {
+            const splitRooms = (str) => String(str || '').split(/[,|]/).map(r => r.trim()).filter(r => r);
+            const requiredOnlySet = new Set();
+            (window.appState.teachers || []).forEach(t => {
+                if (t.requiredRoom) splitRooms(t.requiredRoom).forEach(r => requiredOnlySet.add(r));
+            });
+
+            const poolSet = new Set();
+            (window.appState.teachers || []).forEach(t => {
+                if (t.defaultRoom && !requiredOnlySet.has(t.defaultRoom)) poolSet.add(t.defaultRoom);
+            });
+            Object.values(window.appState.roomMappingConfig?.classRooms || {}).forEach(r => { if (r && r !== '-' && !requiredOnlySet.has(r)) poolSet.add(r); });
+            Object.values(window.appState.roomMappingConfig?.teacherRooms || {}).forEach(r => { if (r && r !== '-' && !requiredOnlySet.has(r)) poolSet.add(r); });
+            if (window.appState.roomMappingConfig?.extraRooms) {
+                splitRooms(window.appState.roomMappingConfig.extraRooms).forEach(r => poolSet.add(r));
+            }
+
+            const usedSet = new Set();
+            const assigned = window.appState.assignedRooms || {};
+            for (let k in assigned) {
+                if (k !== ignoreKey && k.endsWith(`_${d}_${p}`)) {
+                    const r = assigned[k];
+                    if (r && r !== '-' && r !== 'สนาม' && r !== 'ลานกิจกรรม') usedSet.add(r);
+                }
+            }
+            return Array.from(poolSet).filter(r => !usedSet.has(r) && r !== 'สนาม' && r !== 'ลานกิจกรรม').sort();
         };
 
         window.openRoomPrompt = (key, currentRoom) => {
             currentRoomEditKey = key;
+            const [tName, d, p] = key.split('_');
+            const weekDays = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'];
+            document.getElementById('promptSubtitle').innerText = `${tName} - วัน${weekDays[parseInt(d)] || ''} คาบที่ ${p}`;
             document.getElementById('promptInput').value = currentRoom;
+
+            // สร้างปุ่มห้องว่าง 100% ในคาบนี้ให้จิ้มเลือกทันที
+            const quickContainer = document.getElementById('freeRoomsQuickList');
+            const freeRooms = window.getFreeRoomsForSlot(d, p, key);
+            if (quickContainer) {
+                if (freeRooms.length > 0) {
+                    quickContainer.innerHTML = freeRooms.map(r =>
+                        `<button type="button" onclick="closeCustomPrompt('${r}')" class="px-2.5 py-1 bg-white hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-300 rounded-lg text-xs font-bold transition shadow-xs">${r}</button>`
+                    ).join('');
+                } else {
+                    quickContainer.innerHTML = `<span class="text-xs text-red-500">ไม่มีห้องว่างเหลือในคลังห้องปกติสำหรับคาบนี้ (พิมพ์เพิ่มห้องใหม่ได้ด้านบน)</span>`;
+                }
+            }
+
             document.getElementById('customPromptModal').classList.remove('hidden');
             setTimeout(() => document.getElementById('promptInput').focus(), 100);
         };
@@ -3622,8 +3753,9 @@ window.saveTeacher = () => {
             document.getElementById('customPromptModal').classList.add('hidden');
             if (newRoomVal !== null && currentRoomEditKey) {
                 if (!window.appState.assignedRooms) window.appState.assignedRooms = {};
+                if (!window.appState.roomStatus) window.appState.roomStatus = {};
                 window.appState.assignedRooms[currentRoomEditKey] = newRoomVal.trim();
-                if (window.appState.roomStatus) window.appState.roomStatus[currentRoomEditKey] = 'normal';
+                window.appState.roomStatus[currentRoomEditKey] = 'normal';
                 window.renderStep5Grid();
                 window.autoSave();
                 document.getElementById('btnCheckRoomConflict').classList.remove('hidden');
@@ -3631,6 +3763,84 @@ window.saveTeacher = () => {
             currentRoomEditKey = null;
         };
 
+        // วิธีที่ 1: ปุ่มเติมห้องว่างอัตโนมัติ (1 คลิกเติมทุกช่องที่ยังเป็น + ระบุห้อง)
+        window.autoFillEmptyRooms = () => {
+            if (!window.appState.generatedSchedule) return;
+            if (!window.appState.assignedRooms) window.appState.assignedRooms = {};
+            if (!window.appState.roomStatus) window.appState.roomStatus = {};
+
+            let filled = 0, failed = 0;
+            for (let key in window.appState.generatedSchedule) {
+                const data = window.appState.generatedSchedule[key];
+                if (!data || data.type !== 'subject' || data.isVirtualFree || data.isActivity) continue;
+                const current = window.appState.assignedRooms[key] || data.room || '';
+                if (current && current !== '-') continue;
+
+                const [, d, p] = key.split('_');
+                const freeRooms = window.getFreeRoomsForSlot(d, p, key);
+                if (freeRooms.length > 0) {
+                    window.appState.assignedRooms[key] = freeRooms[0];
+                    window.appState.roomStatus[key] = 'autofill';
+                    filled++;
+                } else {
+                    failed++;
+                }
+            }
+            window.renderStep5Grid();
+            window.autoSave();
+            if (filled === 0 && failed === 0) {
+                showAppAlert('ครบถ้วนแล้ว', 'ทุกคาบมีห้องสอนครบหมดแล้วครับ', 'info');
+            } else {
+                let msg = `เติมห้องว่างอัตโนมัติสำเร็จ <b>${filled} คาบ</b> (ป้ายสีฟ้า ✨)`;
+                if (failed > 0) msg += `<br><span class="text-red-600">ไม่มีห้องว่างเหลืออีก ${failed} คาบ (แนะนำให้เพิ่มห้องสำรองในปุ่มตั้งค่าระบบห้อง)</span>`;
+                showAppAlert('เติมห้องว่างเสร็จสิ้น', msg, failed > 0 ? 'warning' : 'success');
+            }
+        };
+
+        // วิธีที่ 3: ปุ่มลงห้องเดียวทั้งตารางให้ครู 1 คน
+        window.assignSingleRoomToTeacher = (teacherName) => {
+            const roomName = prompt(`ระบุเลขห้องประจำสำหรับครู "${teacherName}"\n(ระบบจะลงให้ทุกคาบที่ยังไม่มีห้อง หากคาบไหนชนจะผลักไปห้องว่างอื่นให้ทันที):`);
+            if (!roomName || !roomName.trim()) return;
+            const targetRoom = roomName.trim();
+
+            if (!window.appState.assignedRooms) window.appState.assignedRooms = {};
+            if (!window.appState.roomStatus) window.appState.roomStatus = {};
+
+            let assignedCnt = 0, pushedCnt = 0;
+            for (let key in window.appState.generatedSchedule) {
+                if (!key.startsWith(teacherName + '_')) continue;
+                const data = window.appState.generatedSchedule[key];
+                if (!data || data.type !== 'subject' || data.isVirtualFree || data.isActivity || data.requiredRoom) continue;
+
+                const [, d, p] = key.split('_');
+                // เช็คว่าห้อง targetRoom ว่างในคาบนี้ไหม
+                let isBusy = false;
+                for (let ok in window.appState.assignedRooms) {
+                    if (ok !== key && ok.endsWith(`_${d}_${p}`) && window.appState.assignedRooms[ok] === targetRoom) {
+                        const otherData = window.appState.generatedSchedule[ok];
+                        if (!otherData || otherData.label !== data.label) { isBusy = true; break; }
+                    }
+                }
+                if (!isBusy) {
+                    window.appState.assignedRooms[key] = targetRoom;
+                    window.appState.roomStatus[key] = 'normal';
+                    assignedCnt++;
+                } else {
+                    const freeRooms = window.getFreeRoomsForSlot(d, p, key);
+                    if (freeRooms.length > 0) {
+                        window.appState.assignedRooms[key] = freeRooms[0];
+                        window.appState.roomStatus[key] = 'pushed';
+                        pushedCnt++;
+                    } else {
+                        window.appState.assignedRooms[key] = targetRoom;
+                        window.appState.roomStatus[key] = 'conflict';
+                    }
+                }
+            }
+            window.renderStep5Grid();
+            window.autoSave();
+            showAppAlert('ลงห้องสำเร็จ', `ลงห้อง <b>${targetRoom}</b> ให้ครู ${teacherName} จำนวน ${assignedCnt} คาบ` + (pushedCnt > 0 ? ` (ผลักไปห้องว่าง ${pushedCnt} คาบ)` : ''), 'success');
+        };
         window.checkRoomConflicts = () => {
             document.querySelectorAll('.room-conflict-highlight').forEach(el => el.classList.remove('room-conflict-highlight', 'border-red-500', 'bg-red-100', 'shadow-[inset_0_0_10px_rgba(239,68,68,0.5)]', 'animate-pulse'));
             let hasConflict = false;
@@ -4177,10 +4387,9 @@ window.saveTeacher = () => {
             };
         };
         // สั่งส่งข้อมูลไปสร้างตารางใน Docs ถ่ายเป็น PDF แล้วดาวน์โหลด
+        // สร้างหน้าพิมพ์ PDF คุณภาพสูง (กรอบนอกเหมือนตัวอย่าง + ความสูงเท่ากันทุกตาราง)
         window.executeDownload = () => {
-            window.showLoader();
             const exportData = window.buildExportData();
-            
             const config = {
                 tab: currentExportTab,
                 schoolName: document.getElementById('cfgSchoolName').value,
@@ -4194,36 +4403,113 @@ window.saveTeacher = () => {
                 showTeacherName: document.getElementById('chkTeacherName')?.checked ?? true,
                 cols: parseInt(document.getElementById('cfgColumns').value) || 1
             };
-            const payload = window.buildDocData(exportData, config);
-            const GAS_URL = "https://script.google.com/macros/s/AKfycbyimXdzLC6VYD_mcru9PvEGiGNb6P1F7PMj3FRktN8ZljUeOI93fjU6Shhbfj_h0H-U/exec"; 
-            if(GAS_URL === "วาง_URL_จาก_APPS_SCRIPT_ตรงนี้") {
-                window.hideLoader();
-                showAppAlert('ข้อผิดพลาด', 'กรุณานำ URL จาก Google Apps Script มาใส่ในโค้ด JavaScript ก่อนครับ', 'error');
-                return;
+
+            let targetObj = currentExportTab === 'teacher' ? exportData.teachers :
+                            currentExportTab === 'student' ? exportData.students : exportData.rooms;
+            const keys = Object.keys(targetObj).sort();
+            if (keys.length === 0) {
+                return showAppAlert('ไม่มีข้อมูล', 'ไม่พบข้อมูลตารางสำหรับสร้าง PDF กรุณาจัดตารางในขั้นที่ 4 ก่อนครับ', 'warning');
             }
-            fetch(GAS_URL, {
-                method: "POST",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(payload)
-            })
-            .then(res => res.json())
-            .then(data => {
-                window.hideLoader();
-                if (data.status === 'success') {
-                    const linkSource = `data:application/pdf;base64,${data.pdfBase64}`;
-                    const downloadLink = document.createElement("a");
-                    downloadLink.href = linkSource;
-                    downloadLink.download = `ตาราง_${currentExportTab}.pdf`;
-                    downloadLink.click();
-                    showAppAlert('สำเร็จ!', 'ไฟล์ PDF ถูกสร้างจาก Google Docs และดาวน์โหลดเรียบร้อยแล้ว', 'success');
-                } else {
-                    showAppAlert('ข้อผิดพลาด', 'ไม่สามารถสร้าง PDF ได้: ' + data.message, 'error');
+
+            const periodsCount = parseInt(window.appState.config?.periods) || 9;
+            const weekDays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.'];
+
+            // ปรับขนาดฟอนต์ ความสูงแถว และจำนวนตารางต่อหน้า A4 แนวนอนให้ลงตัวเป๊ะ
+            const layout = config.cols === 1
+                ? { perPage: 1, rows: 1, titleSz: '15px', subSz: '12px', thSz: '11px', timeSz: '9px', cellSz: '11px', subCellSz: '9.5px', rowH: '68px', cardPad: '14px 18px' }
+                : config.cols === 2
+                ? { perPage: 4, rows: 2, titleSz: '11px', subSz: '9.5px', thSz: '8.5px', timeSz: '7px', cellSz: '8.5px', subCellSz: '7.5px', rowH: '39px', cardPad: '8px 10px' }
+                : { perPage: 9, rows: 3, titleSz: '9px', subSz: '7.5px', thSz: '7px', timeSz: '5.5px', cellSz: '7px', subCellSz: '6px', rowH: '25px', cardPad: '5px 6px' };
+
+            const buildCard = (keyName) => {
+                const targetData = targetObj[keyName];
+                const titleName = config.showPrefix ? keyName : window.getShortTeacherName(keyName);
+                const title = currentExportTab === 'teacher' ? `ตารางสอน: ${titleName}` :
+                              currentExportTab === 'student' ? `ตารางเรียนนักเรียนชั้น ${keyName}` :
+                              `ตารางการใช้ห้อง: ${keyName}`;
+
+                let html = `<div class="pdf-card" style="padding:${layout.cardPad}; font-family:'Prompt',sans-serif;">
+                    <div style="text-align:center; margin-bottom:5px; line-height:1.25;">
+                        ${config.schoolName ? `<div style="font-weight:700; font-size:${layout.titleSz};">${escapeHtml(config.schoolName)}</div>` : ''}
+                        ${config.year ? `<div style="font-weight:600; font-size:${layout.subSz};">${escapeHtml(config.year)}</div>` : ''}
+                        <div style="font-weight:700; font-size:${layout.subSz}; margin-top:1px;">${escapeHtml(title)}</div>
+                    </div>
+                    <table class="pdf-table">
+                        <thead>
+                            <tr>
+                                <th style="width:7%; font-size:${layout.thSz}; font-weight:700; background:#f3f4f6;">วัน</th>`;
+                for (let p = 1; p <= periodsCount; p++) {
+                    let timeStr = window.appState.periodTimes?.[p - 1] || '';
+                    html += `<th style="font-size:${layout.thSz}; font-weight:700;">
+                        <div>คาบ ${p}</div>
+                        <div style="font-size:${layout.timeSz}; font-weight:400; white-space:nowrap;">${timeStr}</div>
+                    </th>`;
                 }
-            })
-            .catch(err => {
-                window.hideLoader();
-                showAppAlert('ข้อผิดพลาด', 'การเชื่อมต่อกับ Google Docs ขัดข้อง', 'error');
-            });
+                html += `</tr></thead><tbody>`;
+
+                weekDays.forEach((day, dIdx) => {
+                    html += `<tr style="height:${layout.rowH};"><td style="font-weight:700; font-size:${layout.thSz}; background:#fafafa;">${day}</td>`;
+                    for (let p = 1; p <= periodsCount; p++) {
+                        let cell = targetData[`${dIdx}_${p}`];
+                        let content = '';
+                        if (cell) {
+                            if (config.tab === 'teacher') {
+                                if (config.showSubjAbbr) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.cellSz};">${escapeHtml(cell.subjAbbr)}</span>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz};">${escapeHtml(cell.subjCode)}</span>`;
+                                if (config.showStudentRoom && cell.sRoom) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.subCellSz};">${escapeHtml(cell.sRoom)}</span>`;
+                                if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-') content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz};">(${escapeHtml(cell.pRoom)})</span>`;
+                            } else if (config.tab === 'student') {
+                                if (config.showSubjAbbr) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.cellSz};">${escapeHtml(cell.subjAbbr)}</span>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz};">${escapeHtml(cell.subjCode)}</span>`;
+                                if (!cell.isActivity && config.showTeacherName) {
+                                    let tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
+                                    if (tn) content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz}; color:#374151;">${escapeHtml(tn)}</span>`;
+                                }
+                                if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-' && cell.pRoom !== 'ลานกิจกรรม') {
+                                    content += `<span class="pdf-cell-line" style="font-weight:600; font-size:${layout.subCellSz};">(${escapeHtml(cell.pRoom)})</span>`;
+                                }
+                            } else if (config.tab === 'room') {
+                                if (config.showSubjAbbr) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.cellSz};">${escapeHtml(cell.subjAbbr)}</span>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz};">${escapeHtml(cell.subjCode)}</span>`;
+                                if (!cell.isActivity && config.showTeacherName) {
+                                    let tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
+                                    content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz}; color:#374151;">${escapeHtml(tn)}</span>`;
+                                }
+                                if (config.showStudentRoom) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.subCellSz};">${escapeHtml(cell.sRoom)}</span>`;
+                            }
+                        } else {
+                            content = `<span style="color:#9ca3af; font-size:${layout.subCellSz};">ว่าง</span>`;
+                        }
+                        html += `<td>${content}</td>`;
+                    }
+                    html += `</tr>`;
+                });
+
+                html += `</tbody></table>`;
+                if (config.footer) html += `<div style="text-align:right; font-size:${layout.subCellSz}; margin-top:4px;">${escapeHtml(config.footer)}</div>`;
+                html += `</div>`;
+                return html;
+            };
+
+            // แบ่งหน้ากระดาษอัตโนมัติ (1/หน้า, 4/หน้า สำหรับ 2 คอลัมน์, 9/หน้า สำหรับ 3 คอลัมน์)
+            let pagesHtml = '';
+            for (let i = 0; i < keys.length; i += layout.perPage) {
+                const chunk = keys.slice(i, i + layout.perPage);
+                pagesHtml += `<div class="pdf-sheet" style="grid-template-columns: repeat(${config.cols}, minmax(0, 1fr));">`;
+                chunk.forEach(k => { pagesHtml += buildCard(k); });
+                pagesHtml += `</div>`;
+            }
+
+            const printArea = document.getElementById('printArea');
+            // ย้าย #printArea ไปเป็นลูกโดยตรงของ body เพื่อไม่ให้ถูกซ่อนตอนพิมพ์
+            if (printArea.parentElement !== document.body) document.body.appendChild(printArea);
+            printArea.innerHTML = pagesHtml;
+            printArea.classList.remove('hidden');
+
+            setTimeout(() => {
+                window.print();
+                printArea.classList.add('hidden');
+            }, 250);
         };
     
 
