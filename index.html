@@ -12,7 +12,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- jsPDF สำหรับออกรายงาน -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
+    <!-- html2canvas สำหรับแปลงตารางเป็นไฟล์ PDF ดาวน์โหลดทันที -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
         body { font-family: 'Prompt', sans-serif; background-color: #f3f4f6; }
@@ -4158,6 +4159,7 @@ window.saveTeacher = () => {
                     } else {
                         // 🌟 ดักให้ช่องที่ไม่มีเรียน แสดงคำว่า "ว่าง" เสมอ
                         content = `<div class="text-gray-400 font-medium text-[10px]">ว่าง</div>`;
+                        content = config.tab === 'student' ? `<div class="text-gray-400 font-medium text-[10px]">ว่าง</div>` : ``;
                     }
                     html += `<td class="border border-black p-1 h-14 align-middle">${content}</td>`;
                 }
@@ -4386,9 +4388,8 @@ window.saveTeacher = () => {
                 cols: config.cols 
             };
         };
-        // สั่งส่งข้อมูลไปสร้างตารางใน Docs ถ่ายเป็น PDF แล้วดาวน์โหลด
-        // สร้างหน้าพิมพ์ PDF คุณภาพสูง (กรอบนอกเหมือนตัวอย่าง + ความสูงเท่ากันทุกตาราง)
-        window.executeDownload = () => {
+        // สร้างและดาวน์โหลดไฟล์ PDF ทันที (A4 แนวนอน เต็มพื้นที่ 1/4/9 ตารางต่อหน้า)
+        window.executeDownload = async () => {
             const exportData = window.buildExportData();
             const config = {
                 tab: currentExportTab,
@@ -4411,15 +4412,20 @@ window.saveTeacher = () => {
                 return showAppAlert('ไม่มีข้อมูล', 'ไม่พบข้อมูลตารางสำหรับสร้าง PDF กรุณาจัดตารางในขั้นที่ 4 ก่อนครับ', 'warning');
             }
 
+            if (typeof html2canvas === 'undefined' || !window.jspdf) {
+                return showAppAlert('ข้อผิดพลาด', 'ไม่พบไลบรารีสร้าง PDF กรุณารีเฟรชหน้าเว็บแล้วลองใหม่ครับ', 'error');
+            }
+
+            window.showLoader();
             const periodsCount = parseInt(window.appState.config?.periods) || 9;
             const weekDays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.'];
 
-            // ปรับขนาดฟอนต์ ความสูงแถว และจำนวนตารางต่อหน้า A4 แนวนอนให้ลงตัวเป๊ะ
+            // สัดส่วนเต็มหน้า A4 แนวนอน (1122 x 793 px) ใช้พื้นที่คุ้มค่า 100%
             const layout = config.cols === 1
-                ? { perPage: 1, rows: 1, titleSz: '15px', subSz: '12px', thSz: '11px', timeSz: '9px', cellSz: '11px', subCellSz: '9.5px', rowH: '68px', cardPad: '14px 18px' }
+                ? { cols: 1, rows: 1, perPage: 1, pad: '24px', gap: '0px', cardPad: '18px 22px', titleSz: '20px', subSz: '15px', thSz: '13px', timeSz: '10px', cellSz: '13px', subCellSz: '11px' }
                 : config.cols === 2
-                ? { perPage: 4, rows: 2, titleSz: '11px', subSz: '9.5px', thSz: '8.5px', timeSz: '7px', cellSz: '8.5px', subCellSz: '7.5px', rowH: '39px', cardPad: '8px 10px' }
-                : { perPage: 9, rows: 3, titleSz: '9px', subSz: '7.5px', thSz: '7px', timeSz: '5.5px', cellSz: '7px', subCellSz: '6px', rowH: '25px', cardPad: '5px 6px' };
+                ? { cols: 2, rows: 2, perPage: 4, pad: '18px', gap: '14px', cardPad: '10px 12px', titleSz: '13px', subSz: '11px', thSz: '9.5px', timeSz: '7.5px', cellSz: '10px', subCellSz: '8.5px' }
+                : { cols: 3, rows: 3, perPage: 9, pad: '14px', gap: '10px', cardPad: '6px 7px', titleSz: '10px', subSz: '8.5px', thSz: '7.5px', timeSz: '6px', cellSz: '7.5px', subCellSz: '6.5px' };
 
             const buildCard = (keyName) => {
                 const targetData = targetObj[keyName];
@@ -4428,19 +4434,19 @@ window.saveTeacher = () => {
                               currentExportTab === 'student' ? `ตารางเรียนนักเรียนชั้น ${keyName}` :
                               `ตารางการใช้ห้อง: ${keyName}`;
 
-                let html = `<div class="pdf-card" style="padding:${layout.cardPad}; font-family:'Prompt',sans-serif;">
-                    <div style="text-align:center; margin-bottom:5px; line-height:1.25;">
+                let html = `<div style="border:1.5px solid #000; padding:${layout.cardPad}; background:#fff; display:flex; flex-direction:column; height:100%; box-sizing:border-box; font-family:'Prompt',sans-serif;">
+                    <div style="text-align:center; margin-bottom:4px; line-height:1.2; flex-shrink:0;">
                         ${config.schoolName ? `<div style="font-weight:700; font-size:${layout.titleSz};">${escapeHtml(config.schoolName)}</div>` : ''}
                         ${config.year ? `<div style="font-weight:600; font-size:${layout.subSz};">${escapeHtml(config.year)}</div>` : ''}
-                        <div style="font-weight:700; font-size:${layout.subSz}; margin-top:1px;">${escapeHtml(title)}</div>
+                        <div style="font-weight:700; font-size:${layout.subSz};">${escapeHtml(title)}</div>
                     </div>
-                    <table class="pdf-table">
+                    <table style="width:100%; flex:1; border-collapse:collapse; table-layout:fixed; border:1px solid #000;">
                         <thead>
-                            <tr>
-                                <th style="width:7%; font-size:${layout.thSz}; font-weight:700; background:#f3f4f6;">วัน</th>`;
+                            <tr style="height:14%;">
+                                <th style="width:7%; border:1px solid #000; font-size:${layout.thSz}; font-weight:700; background:#f3f4f6;">วัน</th>`;
                 for (let p = 1; p <= periodsCount; p++) {
                     let timeStr = window.appState.periodTimes?.[p - 1] || '';
-                    html += `<th style="font-size:${layout.thSz}; font-weight:700;">
+                    html += `<th style="border:1px solid #000; font-size:${layout.thSz}; font-weight:700; padding:1px;">
                         <div>คาบ ${p}</div>
                         <div style="font-size:${layout.timeSz}; font-weight:400; white-space:nowrap;">${timeStr}</div>
                     </th>`;
@@ -4448,68 +4454,82 @@ window.saveTeacher = () => {
                 html += `</tr></thead><tbody>`;
 
                 weekDays.forEach((day, dIdx) => {
-                    html += `<tr style="height:${layout.rowH};"><td style="font-weight:700; font-size:${layout.thSz}; background:#fafafa;">${day}</td>`;
+                    html += `<tr style="height:17.2%;"><td style="border:1px solid #000; font-weight:700; font-size:${layout.thSz}; background:#fafafa; text-align:center;">${day}</td>`;
                     for (let p = 1; p <= periodsCount; p++) {
                         let cell = targetData[`${dIdx}_${p}`];
                         let content = '';
                         if (cell) {
                             if (config.tab === 'teacher') {
-                                if (config.showSubjAbbr) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.cellSz};">${escapeHtml(cell.subjAbbr)}</span>`;
-                                if (config.showSubjCode && cell.subjCode) content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz};">${escapeHtml(cell.subjCode)}</span>`;
-                                if (config.showStudentRoom && cell.sRoom) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.subCellSz};">${escapeHtml(cell.sRoom)}</span>`;
-                                if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-') content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz};">(${escapeHtml(cell.pRoom)})</span>`;
+                                if (config.showSubjAbbr) content += `<div style="font-weight:700; font-size:${layout.cellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjAbbr)}</div>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjCode)}</div>`;
+                                if (config.showStudentRoom && cell.sRoom) content += `<div style="font-weight:700; font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.sRoom)}</div>`;
+                                if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-') content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">(${escapeHtml(cell.pRoom)})</div>`;
                             } else if (config.tab === 'student') {
-                                if (config.showSubjAbbr) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.cellSz};">${escapeHtml(cell.subjAbbr)}</span>`;
-                                if (config.showSubjCode && cell.subjCode) content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz};">${escapeHtml(cell.subjCode)}</span>`;
+                                if (config.showSubjAbbr) content += `<div style="font-weight:700; font-size:${layout.cellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjAbbr)}</div>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjCode)}</div>`;
                                 if (!cell.isActivity && config.showTeacherName) {
                                     let tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
-                                    if (tn) content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz}; color:#374151;">${escapeHtml(tn)}</span>`;
+                                    if (tn) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; color:#374151; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(tn)}</div>`;
                                 }
                                 if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-' && cell.pRoom !== 'ลานกิจกรรม') {
-                                    content += `<span class="pdf-cell-line" style="font-weight:600; font-size:${layout.subCellSz};">(${escapeHtml(cell.pRoom)})</span>`;
+                                    content += `<div style="font-weight:600; font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">(${escapeHtml(cell.pRoom)})</div>`;
                                 }
                             } else if (config.tab === 'room') {
-                                if (config.showSubjAbbr) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.cellSz};">${escapeHtml(cell.subjAbbr)}</span>`;
-                                if (config.showSubjCode && cell.subjCode) content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz};">${escapeHtml(cell.subjCode)}</span>`;
+                                if (config.showSubjAbbr) content += `<div style="font-weight:700; font-size:${layout.cellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjAbbr)}</div>`;
+                                if (config.showSubjCode && cell.subjCode) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.subjCode)}</div>`;
                                 if (!cell.isActivity && config.showTeacherName) {
                                     let tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
-                                    content += `<span class="pdf-cell-line" style="font-size:${layout.subCellSz}; color:#374151;">${escapeHtml(tn)}</span>`;
+                                    if (tn) content += `<div style="font-size:${layout.subCellSz}; line-height:1.1; color:#374151; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(tn)}</div>`;
                                 }
-                                if (config.showStudentRoom) content += `<span class="pdf-cell-line" style="font-weight:700; font-size:${layout.subCellSz};">${escapeHtml(cell.sRoom)}</span>`;
+                                if (config.showStudentRoom) content += `<div style="font-weight:700; font-size:${layout.subCellSz}; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cell.sRoom)}</div>`;
                             }
-                        } else {
+                        } else if (config.tab === 'student') {
                             content = `<span style="color:#9ca3af; font-size:${layout.subCellSz};">ว่าง</span>`;
                         }
-                        html += `<td>${content}</td>`;
+                        html += `<td style="border:1px solid #000; text-align:center; vertical-align:middle; padding:1px; overflow:hidden;">${content}</td>`;
                     }
                     html += `</tr>`;
                 });
 
                 html += `</tbody></table>`;
-                if (config.footer) html += `<div style="text-align:right; font-size:${layout.subCellSz}; margin-top:4px;">${escapeHtml(config.footer)}</div>`;
+                if (config.footer) html += `<div style="text-align:right; font-size:${layout.subCellSz}; margin-top:3px; flex-shrink:0;">${escapeHtml(config.footer)}</div>`;
                 html += `</div>`;
                 return html;
             };
 
-            // แบ่งหน้ากระดาษอัตโนมัติ (1/หน้า, 4/หน้า สำหรับ 2 คอลัมน์, 9/หน้า สำหรับ 3 คอลัมน์)
-            let pagesHtml = '';
-            for (let i = 0; i < keys.length; i += layout.perPage) {
-                const chunk = keys.slice(i, i + layout.perPage);
-                pagesHtml += `<div class="pdf-sheet" style="grid-template-columns: repeat(${config.cols}, minmax(0, 1fr));">`;
-                chunk.forEach(k => { pagesHtml += buildCard(k); });
-                pagesHtml += `</div>`;
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+                // กล่องจำลองหน้า A4 นอกจอสำหรับจับภาพทีละแผ่น
+                const stage = document.createElement('div');
+                stage.style.cssText = 'position:fixed; left:-9999px; top:0; width:1122px; height:793px; background:#fff; z-index:-1;';
+                document.body.appendChild(stage);
+
+                const totalPages = Math.ceil(keys.length / layout.perPage);
+                for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+                    const chunk = keys.slice(pageIdx * layout.perPage, (pageIdx + 1) * layout.perPage);
+                    let sheetHtml = `<div style="width:1122px; height:793px; padding:${layout.pad}; box-sizing:border-box; background:#fff; display:grid; grid-template-columns:repeat(${layout.cols}, 1fr); grid-template-rows:repeat(${layout.rows}, 1fr); gap:${layout.gap};">`;
+                    chunk.forEach(k => { sheetHtml += buildCard(k); });
+                    sheetHtml += `</div>`;
+                    stage.innerHTML = sheetHtml;
+
+                    const canvas = await html2canvas(stage.firstElementChild, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    if (pageIdx > 0) pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210);
+                }
+
+                stage.remove();
+                const tabThai = currentExportTab === 'teacher' ? 'ครู' : (currentExportTab === 'student' ? 'นักเรียน' : 'ห้องเรียน');
+                pdf.save(`ตาราง_${tabThai}.pdf`);
+                window.hideLoader();
+                showAppAlert('ดาวน์โหลดสำเร็จ!', `สร้างไฟล์ <b>ตาราง_${tabThai}.pdf</b> (${totalPages} หน้า) เรียบร้อยแล้วครับ`, 'success');
+            } catch (err) {
+                console.error('PDF Error:', err);
+                window.hideLoader();
+                showAppAlert('ข้อผิดพลาด', 'ไม่สามารถสร้างไฟล์ PDF ได้: ' + err.message, 'error');
             }
-
-            const printArea = document.getElementById('printArea');
-            // ย้าย #printArea ไปเป็นลูกโดยตรงของ body เพื่อไม่ให้ถูกซ่อนตอนพิมพ์
-            if (printArea.parentElement !== document.body) document.body.appendChild(printArea);
-            printArea.innerHTML = pagesHtml;
-            printArea.classList.remove('hidden');
-
-            setTimeout(() => {
-                window.print();
-                printArea.classList.add('hidden');
-            }, 250);
         };
     
 
