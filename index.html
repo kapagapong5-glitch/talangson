@@ -1785,8 +1785,30 @@ window.saveTeacher = () => {
                     }
                     for(let d=0; d<5; d++) {
                         for(let p=1; p<= periodsCount; p++) {
-                            let key = `${t.name}_${d}_${p}`; if(window.appState.generatedSchedule[key]?.label === 'พักเที่ยง') delete window.appState.generatedSchedule[key]; } if (bestLunch > 0 && !window.appState.generatedSchedule[`${t.name}_${d}_${bestLunch}`]) {
-                            window.appState.generatedSchedule[`${t.name}_${d}_${bestLunch}`] = { type: 'empty', label: 'พักเที่ยง' }; } } });  // จัดกลุ่มวิชา (รองรับกลุ่มเรียนรวม mergeGroup ต่างรหัส/ต่างระดับ) let classGroups = {}; let teacherWorkloads = {}; window.appState.teachers.forEach(t => { if (t.isActivity) return; // ข้ามวิชากิจกรรม (ถูกล็อกแล้วใน Step 3) const limit = (parseFloat(t.credit) \vert{}\vert{} 0) * 2; const rooms = t.rooms ? t.rooms.split(',').map(r => r.trim()).filter(r => r) : []; teacherWorkloads[t.name] = (teacherWorkloads[t.name] \vert{}\vert{} 0) + (limit * rooms.length);  const type = t.periodType \vert{}\vert{} 'single'; const subjCode = t.subjCode \vert{}\vert{} 'NO_CODE'; const mGroup = (t.mergeGroup \vert{}\vert{} '').trim();  if (mGroup) { const groupKey = `MERGE_${mGroup}`;
+                            let key = `${t.name}_${d}_${p}`;
+                            if(window.appState.generatedSchedule[key]?.label === 'พักเที่ยง') delete window.appState.generatedSchedule[key];
+                        }
+                        if (bestLunch > 0 && !window.appState.generatedSchedule[`${t.name}_${d}_${bestLunch}`]) {
+                            window.appState.generatedSchedule[`${t.name}_${d}_${bestLunch}`] = { type: 'empty', label: 'พักเที่ยง' };
+                        }
+                    }
+                });
+
+                // จัดกลุ่มวิชา (รองรับกลุ่มเรียนรวม mergeGroup ต่างรหัส/ต่างระดับ)
+                let classGroups = {};
+                let teacherWorkloads = {};
+                window.appState.teachers.forEach(t => {
+                    if (t.isActivity) return;
+                    const limit = (parseFloat(t.credit) || 0) * 2;
+                    const rooms = t.rooms ? t.rooms.split(',').map(r => r.trim()).filter(r => r) : [];
+                    teacherWorkloads[t.name] = (teacherWorkloads[t.name] || 0) + (limit * rooms.length);
+
+                    const type = t.periodType || 'single';
+                    const subjCode = t.subjCode || 'NO_CODE';
+                    const mGroup = (t.mergeGroup || '').trim();
+
+                    if (mGroup) {
+                        const groupKey = `MERGE_${mGroup}`;
                         if (!classGroups[groupKey]) {
                             classGroups[groupKey] = {
                                 teachers: [], subjCode: subjCode, subjName: t.subjName,
@@ -1805,7 +1827,7 @@ window.saveTeacher = () => {
                             });
                         });
                         classGroups[groupKey].room = classGroups[groupKey].allRooms.join('+');
-                        classGroups[groupKey].label = `${classGroups[groupKey].subjName}${classGroups[groupKey].room}`;
+                        classGroups[groupKey].label = `${classGroups[groupKey].subjName} ${classGroups[groupKey].room}`;
                         if (window.appState.lockedTeachers[t.name]) classGroups[groupKey].isLocked = true;
                     } else {
                         rooms.forEach(room => {
@@ -1814,7 +1836,7 @@ window.saveTeacher = () => {
                                 classGroups[groupKey] = {
                                     teachers: [], subjCode: subjCode, subjName: t.subjName,
                                     room: room, type: type, limit: limit, workload: 0,
-                                    label: `${t.subjName}${room}`, isLocked: false
+                                    label: `${t.subjName} ${room}`, isLocked: false
                                 };
                             }
                             if (!classGroups[groupKey].teachers.includes(t.name)) {
@@ -1835,7 +1857,8 @@ window.saveTeacher = () => {
                         if (teacher) {
                             let parts = data.label.split(' ');
                             let room = parts.length > 1 ? parts[parts.length - 1] : "";
-                            let groupKey = data.mergeGroup ? `MERGE_${data.mergeGroup}` : `${data.subjCode || teacher.subjCode || 'NO_CODE'}_${room}`; let sk = `${groupKey}_${key.split('_')[1]}_${key.split('_')[2]}`;
+                            let groupKey = data.mergeGroup ? `MERGE_${data.mergeGroup}` : `${data.subjCode || teacher.subjCode || 'NO_CODE'}_${room}`;
+                            let sk = `${groupKey}_${key.split('_')[1]}_${key.split('_')[2]}`;
                             if (!fixedCounts[sk]) {
                                 fixedCounts[groupKey] = (fixedCounts[groupKey] || 0) + 1;
                                 fixedCounts[sk] = true;
@@ -1858,11 +1881,25 @@ window.saveTeacher = () => {
 
                 const isRoomFree = (schedule, room, d, p) => {
                     let targetRooms = window.expandRooms(room);
-                    // เช็คว่าเกินคาบเรียนของระดับชั้น หรือถูกล็อกในตารางนักเรียนหรือไม่
                     for (let tr of targetRooms) {
                         if (p > window.getGradeMaxPeriod(tr)) return false;
                         if (p === getLunchPeriod(tr)) return false;
-                        if (window.appState.studentFixedSchedule && window.appState.studentFixedSchedule[`${tr}_${d}_${p}`]) return false; } for (let k in schedule) { if (k.endsWith(`_${d}_${p}`)) { let v = schedule[k]; if (v && v.type === 'subject') { let existingRoomStr = v.targetRooms !== undefined ? v.targetRooms : (v.label.split(' ').slice(-1)[0]); let existingRooms = window.expandRooms(existingRoomStr); if (targetRooms.some(tr => existingRooms.includes(tr))) return false; } } } return true; };  const isTeacherFree = (schedule, tName, d, p) => !schedule[`${tName}_${d}_${p}`];
+                        if (window.appState.studentFixedSchedule && window.appState.studentFixedSchedule[`${tr}_${d}_${p}`]) return false;
+                    }
+                    for (let k in schedule) {
+                        if (k.endsWith(`_${d}_${p}`)) {
+                            let v = schedule[k];
+                            if (v && v.type === 'subject') {
+                                let existingRoomStr = v.targetRooms !== undefined ? v.targetRooms : (v.label.split(' ').slice(-1)[0]);
+                                let existingRooms = window.expandRooms(existingRoomStr);
+                                if (targetRooms.some(tr => existingRooms.includes(tr))) return false;
+                            }
+                        }
+                    }
+                    return true;
+                };
+
+                const isTeacherFree = (schedule, tName, d, p) => !schedule[`${tName}_${d}_${p}`];
                 const canPlaceGroup = (schedule, group, d, startP, length) => {
                     if (startP + length - 1 > periodsCount) return false;
                     for (let i = 0; i < length; i++) {
@@ -1876,7 +1913,32 @@ window.saveTeacher = () => {
                 const hasGroupToday = (schedule, group, d) => {
                     for (let p = 1; p <= periodsCount; p++) {
                         for (let tName of group.teachers) {
-                            let v = schedule[`${tName}_${d}_${p}`]; if (v && v.type === 'subject' && v.label === group.label) return true; } } return false; };  let forcedCount = 0; for (let cls of classesToSchedule) { let placed = false; let dayScores = [0, 1, 2, 3, 4].map(d => { let freeSlots = 0; for (let p = 1; p <= periodsCount; p++) if (canPlaceGroup(window.appState.generatedSchedule, cls, d, p, 1)) freeSlots++; return { day: d, score: freeSlots }; }).sort((a, b) => b.score - a.score);  for (let ds of dayScores) { if (placed) break; let d = ds.day; if (cls.length === 1 && hasGroupToday(window.appState.generatedSchedule, cls, d)) continue; let periodsArr = Array.from({length: periodsCount}, (_, i) => i + 1).sort(() => Math.random() - 0.5); for (let p of periodsArr) { if (canPlaceGroup(window.appState.generatedSchedule, cls, d, p, cls.length)) { for (let i = 0; i < cls.length; i++) { cls.teachers.forEach(tName => { window.appState.generatedSchedule[`${tName}_${d}_${p+i}`] = {
+                            let v = schedule[`${tName}_${d}_${p}`];
+                            if (v && v.type === 'subject' && v.label === group.label) return true;
+                        }
+                    }
+                    return false;
+                };
+
+                let forcedCount = 0;
+                for (let cls of classesToSchedule) {
+                    let placed = false;
+                    let dayScores = [0, 1, 2, 3, 4].map(d => {
+                        let freeSlots = 0;
+                        for (let p = 1; p <= periodsCount; p++) if (canPlaceGroup(window.appState.generatedSchedule, cls, d, p, 1)) freeSlots++;
+                        return { day: d, score: freeSlots };
+                    }).sort((a, b) => b.score - a.score);
+
+                    for (let ds of dayScores) {
+                        if (placed) break;
+                        let d = ds.day;
+                        if (cls.length === 1 && hasGroupToday(window.appState.generatedSchedule, cls, d)) continue;
+                        let periodsArr = Array.from({length: periodsCount}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+                        for (let p of periodsArr) {
+                            if (canPlaceGroup(window.appState.generatedSchedule, cls, d, p, cls.length)) {
+                                for (let i = 0; i < cls.length; i++) {
+                                    cls.teachers.forEach(tName => {
+                                        window.appState.generatedSchedule[`${tName}_${d}_${p+i}`] = {
                                             type: 'subject', label: cls.label, isAuto: true,
                                             subjCode: cls.subjCode, mergeGroup: cls.mergeGroup || '',
                                             roomSubjMap: cls.roomSubjMap || null
@@ -1887,14 +1949,31 @@ window.saveTeacher = () => {
                             }
                         }
                     }
-                    // Fallback กรณีลงแบบไม่ซ้ำวันไม่ได้ ให้ยอมลงวันเดียวกัน
                     if (!placed) {
                         for (let d = 0; d < 5 && !placed; d++) {
                             for (let p = 1; p <= periodsCount - cls.length + 1 && !placed; p++) {
                                 if (canPlaceGroup(window.appState.generatedSchedule, cls, d, p, cls.length)) {
                                     for (let i = 0; i < cls.length; i++) {
                                         cls.teachers.forEach(tName => {
-                                            window.appState.generatedSchedule[`${tName}_${d}_${p+i}`] = { type: 'subject', label: cls.label, isAuto: true, subjCode: cls.subjCode, mergeGroup: cls.mergeGroup \vert{}\vert{} '', roomSubjMap: cls.roomSubjMap \vert{}\vert{} null }; }); } placed = true; forcedCount++; } } } } }  if (window.renderStep4Grid) window.renderStep4Grid(); window.autoSave(); window.hideLoader(); if (forcedCount > 0) { showAppAlert('จัดตารางเสร็จสิ้น (มีบางวิชาซ้ำวัน)', `ระบบจัดลงครบแล้ว โดยมี ${forcedCount} จุดที่ต้องลงวันเดียวกันเนื่องจากเงื่อนไขตารางแน่น`, 'warning');
+                                            window.appState.generatedSchedule[`${tName}_${d}_${p+i}`] = {
+                                                type: 'subject', label: cls.label, isAuto: true,
+                                                subjCode: cls.subjCode, mergeGroup: cls.mergeGroup || '',
+                                                roomSubjMap: cls.roomSubjMap || null
+                                            };
+                                        });
+                                    }
+                                    placed = true; forcedCount++;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (window.renderStep4Grid) window.renderStep4Grid();
+                window.autoSave();
+                window.hideLoader();
+                if (forcedCount > 0) {
+                    showAppAlert('จัดตารางเสร็จสิ้น (มีบางวิชาซ้ำวัน)', `ระบบจัดลงครบแล้ว โดยมี ${forcedCount} จุดที่ต้องลงวันเดียวกันเนื่องจากเงื่อนไขตารางแน่น`, 'warning');
                 } else {
                     showAppAlert('สำเร็จ!', '✨ สุ่มตารางสอนเรียบร้อย ไม่มีคาบชนและตรงตามเงื่อนไขทุกระดับชั้น', 'success');
                 }
@@ -2443,12 +2522,50 @@ window.saveTeacher = () => {
         window.toggleAllBatchTeachers = (master) => {
             document.querySelectorAll('.batch-teacher-check').forEach(cb => cb.checked = master.checked);
         };
-        window.step3Tab = 'teacher';
+       window.step3Tab = 'teacher';
 
         window.switchStep3Tab = (tab) => {
             window.step3Tab = tab;
             ['teacher', 'student'].forEach(t => {
-                const btn = document.getElementById(`step3Tab-${t}`); if (!btn) return; if (t === tab) { btn.className = "px-4 py-1.5 rounded-md text-sm font-bold bg-white text-indigo-700 shadow-sm transition"; } else { btn.className = "px-4 py-1.5 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-200 transition"; } }); document.getElementById('searchStep3').placeholder = tab === 'teacher' ? 'พิมพ์ค้นหาชื่อครู...' : 'พิมพ์ค้นหาห้อง (เช่น ม.1/1)...'; window.renderStep3Grid(); };  window.searchStep3Target = (val) => { if (!val) return; const prefix = window.step3Tab === 'teacher' ? 'step3_t_' : 'step3_s_'; window.searchAndScroll(prefix, val); };  // ลงกิจกรรมที่ตารางนักเรียนโดยตรง + Auto-Sync ไปยังครูใน Step 2 ที่มีวิชากิจกรรมตรงกัน window.applyBatchActivity = () => { const actName = document.getElementById('batchActivityName').value.trim(); const actCode = document.getElementById('batchActivityCode')?.value.trim() \vert{}\vert{} ''; const actRoom = document.getElementById('batchActivityRoom').value.trim(); if (!actName) return showAppAlert('กรุณาระบุข้อมูล', 'กรุณากรอกชื่อกิจกรรม / วิชา', 'warning');  const selectedRooms = Array.from(document.querySelectorAll('.batch-room-check:checked')).map(cb => cb.value); const selectedDays = Array.from(document.querySelectorAll('.batch-day-check:checked')).map(cb => parseInt(cb.value)); const selectedPeriods = Array.from(document.querySelectorAll('.batch-period-check:checked')).map(cb => parseInt(cb.value)); const manualTeachers = Array.from(document.querySelectorAll('.batch-teacher-check:checked')).map(cb => cb.value);  if (selectedRooms.length === 0) return showAppAlert('กรุณาระบุข้อมูล', 'กรุณาเลือกห้องเรียนอย่างน้อย 1 ห้อง', 'warning'); if (selectedDays.length === 0 \vert{}\vert{} selectedPeriods.length === 0) return showAppAlert('กรุณาระบุข้อมูล', 'กรุณาเลือกวันและคาบเรียน', 'warning');  if (!window.appState.studentFixedSchedule) window.appState.studentFixedSchedule = {}; if (!window.appState.fixedSchedule) window.appState.fixedSchedule = {};  // 1. ล็อกลงตารางนักเรียนโดยตรง selectedRooms.forEach(room => { selectedDays.forEach(d => { selectedPeriods.forEach(p => { window.appState.studentFixedSchedule[`${room}_${d}_${p}`] = {
+                const btn = document.getElementById(`step3Tab-${t}`);
+                if (!btn) return;
+                if (t === tab) {
+                    btn.className = "px-4 py-1.5 rounded-md text-sm font-bold bg-white text-indigo-700 shadow-sm transition";
+                } else {
+                    btn.className = "px-4 py-1.5 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-200 transition";
+                }
+            });
+            document.getElementById('searchStep3').placeholder = tab === 'teacher' ? 'พิมพ์ค้นหาชื่อครู...' : 'พิมพ์ค้นหาห้อง (เช่น ม.1/1)...';
+            window.renderStep3Grid();
+        };
+
+        window.searchStep3Target = (val) => {
+            if (!val) return;
+            const prefix = window.step3Tab === 'teacher' ? 'step3_t_' : 'step3_s_';
+            window.searchAndScroll(prefix, val);
+        };
+
+        window.applyBatchActivity = () => {
+            const actName = document.getElementById('batchActivityName').value.trim();
+            const actCode = document.getElementById('batchActivityCode')?.value.trim() || '';
+            const actRoom = document.getElementById('batchActivityRoom').value.trim();
+            if (!actName) return showAppAlert('กรุณาระบุข้อมูล', 'กรุณากรอกชื่อกิจกรรม / วิชา', 'warning');
+
+            const selectedRooms = Array.from(document.querySelectorAll('.batch-room-check:checked')).map(cb => cb.value);
+            const selectedDays = Array.from(document.querySelectorAll('.batch-day-check:checked')).map(cb => parseInt(cb.value));
+            const selectedPeriods = Array.from(document.querySelectorAll('.batch-period-check:checked')).map(cb => parseInt(cb.value));
+            const manualTeachers = Array.from(document.querySelectorAll('.batch-teacher-check:checked')).map(cb => cb.value);
+
+            if (selectedRooms.length === 0) return showAppAlert('กรุณาระบุข้อมูล', 'กรุณาเลือกห้องเรียนอย่างน้อย 1 ห้อง', 'warning');
+            if (selectedDays.length === 0 || selectedPeriods.length === 0) return showAppAlert('กรุณาระบุข้อมูล', 'กรุณาเลือกวันและคาบเรียน', 'warning');
+
+            if (!window.appState.studentFixedSchedule) window.appState.studentFixedSchedule = {};
+            if (!window.appState.fixedSchedule) window.appState.fixedSchedule = {};
+
+            selectedRooms.forEach(room => {
+                selectedDays.forEach(d => {
+                    selectedPeriods.forEach(p => {
+                        window.appState.studentFixedSchedule[`${room}_${d}_${p}`] = {
                             type: 'activity',
                             label: actName,
                             subjName: actName,
@@ -2460,7 +2577,6 @@ window.saveTeacher = () => {
                 });
             });
 
-            // 2. Auto-Sync หาครูใน Step 2 ที่ติ๊ก "เป็นคาบกิจกรรม" และชื่อวิชา+ห้องตรงกัน
             const matchedTeachers = new Set(manualTeachers);
             (window.appState.teachers || []).forEach(t => {
                 if (t.isActivity && t.subjName === actName) {
@@ -2473,7 +2589,24 @@ window.saveTeacher = () => {
             matchedTeachers.forEach(tName => {
                 selectedDays.forEach(d => {
                     selectedPeriods.forEach(p => {
-                        window.appState.fixedSchedule[`${tName}_${d}_${p}`] = { type: 'subject', label: `${actName} ${combinedRoomStr}`, subjName: actName, subjCode: actCode, targetRooms: combinedRoomStr, isActivity: true, room: actRoom }; }); }); });  closeBatchActivityModal(); renderStep3Grid(); if (window.calculateTotalPeriods) window.calculateTotalPeriods(); window.autoSave(); showAppAlert('สำเร็จ!', `ลงกิจกรรม "${actName}" ให้ ${selectedRooms.length} ห้อง และซิงค์ไปยังครู ${matchedTeachers.size} ท่านเรียบร้อยแล้ว`, 'success');
+                        window.appState.fixedSchedule[`${tName}_${d}_${p}`] = {
+                            type: 'subject',
+                            label: `${actName} ${combinedRoomStr}`,
+                            subjName: actName,
+                            subjCode: actCode,
+                            targetRooms: combinedRoomStr,
+                            isActivity: true,
+                            room: actRoom
+                        };
+                    });
+                });
+            });
+
+            closeBatchActivityModal();
+            renderStep3Grid();
+            if (window.calculateTotalPeriods) window.calculateTotalPeriods();
+            window.autoSave();
+            showAppAlert('สำเร็จ!', `ลงกิจกรรม "${actName}" ให้ ${selectedRooms.length} ห้อง และซิงค์ไปยังครู ${matchedTeachers.size} ท่านเรียบร้อยแล้ว`, 'success');
         };
 
         const days = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'];
@@ -2491,7 +2624,6 @@ window.saveTeacher = () => {
             const dl = document.getElementById('listStep3');
             if(dl) dl.innerHTML = '';
 
-            // --- มุมมองตารางนักเรียน ---
             if (window.step3Tab === 'student') {
                 const allRooms = [];
                 (window.appState.gradeLevels || []).forEach(g => {
@@ -2529,7 +2661,6 @@ window.saveTeacher = () => {
                             }
                             const sKey = `${rObj.room}_${dIdx}_${p}`;
                             const sData = window.appState.studentFixedSchedule[sKey];
-                            // เช็คว่ามีครูล็อกวิชาให้ห้องนี้ใน fixedSchedule หรือไม่
                             let lockedSubj = null;
                             for (let fk in window.appState.fixedSchedule) {
                                 if (fk.endsWith(`_${dIdx}_${p}`)) {
@@ -2553,7 +2684,7 @@ window.saveTeacher = () => {
                             } else if (lockedSubj) {
                                 cellContent = `<div class="p-0.5 h-full"><div class="bg-indigo-50 border border-indigo-200 rounded h-full flex flex-col items-center justify-center px-0.5"><span class="font-bold text-indigo-700 text-[11px] leading-tight">${lockedSubj.label}</span><span class="text-[9px] text-gray-500 truncate max-w-full">${lockedSubj.teacher}</span></div></div>`;
                             }
-                            html += `<td class="${cellClass}" onclick="openStudentAssignModal('${rObj.room}',${dIdx}, ${p})">${cellContent}</td>`;
+                            html += `<td class="${cellClass}" onclick="openStudentAssignModal('${rObj.room}', ${dIdx}, ${p})">${cellContent}</td>`;
                         }
                         html += `</tr>`;
                     });
@@ -2563,7 +2694,6 @@ window.saveTeacher = () => {
                 return;
             }
 
-            // --- มุมมองตารางครู (เดิม + รองรับค้นหา) ---
             if (!window.appState.teachers || window.appState.teachers.length === 0) {
                 container.innerHTML = `<div class="col-span-full text-center py-16 text-gray-400">ยังไม่มีข้อมูลครูผู้สอน กรุณาเพิ่มที่ขั้นที่ 2 ก่อน</div>`;
                 return;
@@ -2586,7 +2716,9 @@ window.saveTeacher = () => {
                 tableHTML += `</tr></thead><tbody>`;
                 days.forEach((day, dIndex) => {
                     let dayBg = dIndex % 2 === 0 ? "bg-white" : "bg-gray-50";
-                    tableHTML += `<tr><td class="border border-gray-200 ${dayBg} p-1.5 font-bold text-gray-700 text-xs">${day}</td>`; for(let p = 1; p <= periodsCount; p++) { const key = `${teacherName}_${dIndex}_${p}`;
+                    tableHTML += `<tr><td class="border border-gray-200 ${dayBg} p-1.5 font-bold text-gray-700 text-xs">${day}</td>`;
+                    for(let p = 1; p <= periodsCount; p++) {
+                        const key = `${teacherName}_${dIndex}_${p}`;
                         const cellData = window.appState.fixedSchedule[key];
                         let cellContent = `<div class="w-full h-full flex items-center justify-center opacity-0 hover:opacity-100 text-indigo-300"><i class="fa-solid fa-plus"></i></div>`;
                         let cellClass = `border border-gray-200 h-14 transition cursor-pointer hover:bg-indigo-50/70 ${dayBg}`;
@@ -2603,7 +2735,20 @@ window.saveTeacher = () => {
                                 cellContent = `<div class="w-full h-full p-0.5"><div class="${bg} border rounded h-full flex flex-col items-center justify-center px-0.5"><span class="font-bold text-[11px] leading-none truncate max-w-full">${subj}</span>${displayRoom ? `<span class="text-[9px] opacity-80 truncate max-w-full">${displayRoom}</span>` : ''}</div></div>`;
                             }
                         }
-                        tableHTML += `<td class="${cellClass}" onclick="openAssignModal('${teacherName}', ${dIndex},${p})">${cellContent}</td>`; } tableHTML += `</tr>`; }); tableHTML += `</tbody></table></div></div>`; container.innerHTML += tableHTML; }); };  // ฟังก์ชันเปิด Modal จัดการคาบนักเรียน (ล็อกว่าง หรือ เลือกวิชาลง) window.openStudentAssignModal = (room, dIdx, pIdx) => { document.getElementById('stuModalRoom').value = room; document.getElementById('stuModalDay').value = dIdx; document.getElementById('stuModalPeriod').value = pIdx; document.getElementById('stuModalSubtitle').innerText = `ห้อง ${room} - วัน${days[dIdx]} คาบที่ ${pIdx}`;
+                        tableHTML += `<td class="${cellClass}" onclick="openAssignModal('${teacherName}', ${dIndex}, ${p})">${cellContent}</td>`;
+                    }
+                    tableHTML += `</tr>`;
+                });
+                tableHTML += `</tbody></table></div></div>`;
+                container.innerHTML += tableHTML;
+            });
+        };
+
+        window.openStudentAssignModal = (room, dIdx, pIdx) => {
+            document.getElementById('stuModalRoom').value = room;
+            document.getElementById('stuModalDay').value = dIdx;
+            document.getElementById('stuModalPeriod').value = pIdx;
+            document.getElementById('stuModalSubtitle').innerText = `ห้อง ${room} - วัน${days[dIdx]} คาบที่ ${pIdx}`;
 
             const sel = document.getElementById('stuSubjectSelect');
             sel.innerHTML = '<option value="">-- เลือกวิชาที่จะบังคับลง --</option>';
@@ -2612,15 +2757,25 @@ window.saveTeacher = () => {
                 const roomGroups = t.rooms ? t.rooms.split(',').map(r => r.trim()) : [];
                 roomGroups.forEach(rg => {
                     if (window.expandRooms(rg).includes(room)) {
-                        const val = JSON.stringify({ tName: t.name, label: `${t.subjName}${rg}`, subjCode: t.subjCode || '' });
-                        sel.innerHTML += `<option value='${val}'>${t.subjName} (${t.subjCode || '-'}) - ครู${t.name}</option>`; } }); }); document.getElementById('studentAssignModal').classList.remove('hidden'); };  window.setStudentPeriodAs = (mode) => { const room = document.getElementById('stuModalRoom').value; const dIdx = document.getElementById('stuModalDay').value; const pIdx = document.getElementById('stuModalPeriod').value; const sKey = `${room}_${dIdx}_${pIdx}`;
+                        const val = JSON.stringify({ tName: t.name, label: `${t.subjName} ${rg}`, subjCode: t.subjCode || '' });
+                        sel.innerHTML += `<option value='${val}'>${t.subjName} (${t.subjCode || '-'}) - ครู${t.name}</option>`;
+                    }
+                });
+            });
+            document.getElementById('studentAssignModal').classList.remove('hidden');
+        };
+
+        window.setStudentPeriodAs = (mode) => {
+            const room = document.getElementById('stuModalRoom').value;
+            const dIdx = document.getElementById('stuModalDay').value;
+            const pIdx = document.getElementById('stuModalPeriod').value;
+            const sKey = `${room}_${dIdx}_${pIdx}`;
             if (!window.appState.studentFixedSchedule) window.appState.studentFixedSchedule = {};
 
             if (mode === 'empty') {
                 window.appState.studentFixedSchedule[sKey] = { type: 'empty', label: 'ไม่เรียน' };
             } else if (mode === 'clear') {
                 delete window.appState.studentFixedSchedule[sKey];
-                // ล้างคาบบังคับของครูที่เคยล็อกให้ห้องนี้ในคาบนี้ด้วย
                 for (let fk in window.appState.fixedSchedule) {
                     if (fk.endsWith(`_${dIdx}_${pIdx}`)) {
                         let fv = window.appState.fixedSchedule[fk];
@@ -2646,7 +2801,9 @@ window.saveTeacher = () => {
             const pIdx = document.getElementById('stuModalPeriod').value;
 
             if (!window.appState.fixedSchedule) window.appState.fixedSchedule = {};
-            if (window.appState.studentFixedSchedule) delete window.appState.studentFixedSchedule[`${room}_${dIdx}_${pIdx}`];  window.appState.fixedSchedule[`${obj.tName}_${dIdx}_${pIdx}`] = {
+            if (window.appState.studentFixedSchedule) delete window.appState.studentFixedSchedule[`${room}_${dIdx}_${pIdx}`];
+
+            window.appState.fixedSchedule[`${obj.tName}_${dIdx}_${pIdx}`] = {
                 type: 'subject',
                 label: obj.label,
                 subjCode: obj.subjCode
@@ -3108,6 +3265,7 @@ window.saveTeacher = () => {
                                 } else {
                                     roomBadge = `<div class="bg-white/80 border border-dashed border-gray-400 rounded px-1.5 py-0.5 text-[10px] font-bold text-gray-400 cursor-pointer hover:border-indigo-500 hover:text-indigo-600 w-11/12 text-center truncate" onclick="openRoomPrompt('${key}', '')" title="คลิกเพื่อกำหนดห้อง">${pRoom === '-' ? 'ไม่ระบุ' : '+ ระบุห้อง'}</div>`;
                                 }
+                                cellContent = `
                                     <div class="w-full h-full p-0.5" title="${rawRoom ? 'ห้อง: ' + rawRoom : subjAbbr}">
                                         <div class="${cardColor} border rounded-md h-full w-full flex flex-col items-center justify-center shadow-sm py-1 px-0.5">
                                             <span class="font-extrabold ${txtColor} text-[11px] leading-none mb-0.5 truncate max-w-full">${subjAbbr}</span>
