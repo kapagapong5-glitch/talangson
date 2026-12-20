@@ -839,8 +839,8 @@
                             <input type="text" id="tDefaultRoom" class="mt-1 block w-full border border-gray-300 rounded p-2 focus:border-blue-500 focus:ring-blue-500 text-sm" placeholder="เช่น 215">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-orange-700">ห้องบังคับ <span class="text-xs text-gray-400">(คั่นด้วย | ได้)</span></label>
-                            <input type="text" id="tRequiredRoom" class="mt-1 block w-full border border-orange-300 bg-orange-50/40 rounded p-2 focus:border-orange-500 focus:ring-orange-500 text-sm" placeholder="เช่น คอม1 หรือ คอม1|คอม2">
+                            <label class="block text-sm font-medium text-orange-700">ห้องบังคับ <span class="text-xs text-gray-400">(คั่นด้วย , ได้)</span></label>
+                            <input type="text" id="tRequiredRoom" class="mt-1 block w-full border border-orange-300 bg-orange-50/40 rounded p-2 focus:border-orange-500 focus:ring-orange-500 text-sm" placeholder="เช่น คอม1 หรือ คอม1, คอม2">
                         </div>
                     </div>
                     <p class="text-xs text-blue-600 mt-2">* หากครู 1 คนสอนหลายวิชา ให้กดเพิ่มครูคนเดิมแต่เปลี่ยนชื่อวิชาได้เลย</p>
@@ -1704,7 +1704,7 @@ function goToStep(step) {
         
 window.downloadTemplate = () => {
     const ws_data = [
-        ["ชื่อครู", "วิชา (ย่อไม่เกิน 8 ตัว)", "รหัสวิชา", "หน่วยกิต", "ห้องที่สอน (คั่นด้วยลูกน้ำ)", "รูปแบบการสอน (1,2,3,4)", "กลุ่มเรียนรวม (เว้นว่างได้)", "คาบกิจกรรม (1=ใช่)", "ห้องปกติ (เว้นว่างได้)", "ห้องบังคับ (คั่นด้วย | ได้)"],
+        ["ชื่อครู", "วิชา (ย่อไม่เกิน 8 ตัว)", "รหัสวิชา", "หน่วยกิต", "ห้องที่สอน (คั่นด้วยลูกน้ำ)", "รูปแบบการสอน (1,2,3,4)", "กลุ่มเรียนรวม (เว้นว่างได้)", "คาบกิจกรรม (1=ใช่)", "ห้องปกติ (เว้นว่างได้)", "คอม1, คอม2"],
         ["นายสมชาย เรียนดี", "คณิต", "ค23101", 1.5, "ม.3/1, ม.3/2", "1", "", "", "215", ""],
         ["ครูคอม", "คอมฯ", "ง31201", 1.0, "ม.4/1, ม.4/2", "2", "", "", "", "คอม1|คอม2"],
         ["ครูพละ", "พละ", "พ21101", 0.5, "ม.1/1", "1", "พละ1", "", "", "สนาม"],
@@ -2068,14 +2068,14 @@ window.saveTeacher = () => {
                 // ตรวจสอบว่าห้องบังคับ (หรือกลุ่มห้องบังคับ เช่น คอม1|คอม2) ยังว่างในคาบ d, p หรือไม่
                 const isRequiredRoomFree = (schedule, reqRoomStr, d, p) => {
                     if (!reqRoomStr) return true;
-                    const pool = reqRoomStr.split('|').map(r => r.trim()).filter(r => r && r !== 'สนาม' && r !== 'ลานกิจกรรม' && r !== '-');
+                    const pool = reqRoomStr.split(/[,|]/).map(r => r.trim()).filter(r => r && r !== 'สนาม' && r !== 'ลานกิจกรรม' && r !== '-');
                     if (pool.length === 0) return true;
                     const usedSessions = new Set();
                     for (let k in schedule) {
                         if (!k.endsWith(`_${d}_${p}`)) continue;
                         let v = schedule[k];
                         if (v && v.type === 'subject' && v.requiredRoom) {
-                            const vPool = v.requiredRoom.split('|').map(r => r.trim()).filter(r => r);
+                            const vPool = v.requiredRoom.split(/[,|]/).map(r => r.trim()).filter(r => r);
                             if (vPool.some(r => pool.includes(r))) {
                                 usedSessions.add(v.mergeGroup ? `M_${v.mergeGroup}` : v.label);
                             }
@@ -2179,7 +2179,7 @@ window.saveTeacher = () => {
                         }
                     }
                 }
-
+                if (window.runAutoRoomAssignment) window.runAutoRoomAssignment(false);
                 if (window.renderStep4Grid) window.renderStep4Grid();
                 window.autoSave();
                 window.hideLoader();
@@ -2339,13 +2339,27 @@ window.saveTeacher = () => {
                             }
                             
                             let displayRoom = window.formatSmartRoomDisplay ? window.formatSmartRoomDisplay(room) : room;
+                            let pRoom = (window.appState.assignedRooms && window.appState.assignedRooms[key]) ? window.appState.assignedRooms[key] : (cellData.room || '');
+                            let rStatus = (window.appState.roomStatus && window.appState.roomStatus[key]) ? window.appState.roomStatus[key] : 'normal';
+                            let roomTagHtml = '';
+                            if (pRoom && pRoom !== '-' && !cellData.isVirtualFree) {
+                                if (rStatus === 'pushed') {
+                                    roomTagHtml = `<span class="text-[9px] bg-amber-100 text-amber-800 border border-amber-400 font-bold rounded px-1 mt-0.5 leading-tight truncate max-w-full" title="โดนผลักจากห้องเดิมเพราะคาบชน">⇄ ${pRoom}</span>`;
+                                } else if (rStatus === 'conflict') {
+                                    roomTagHtml = `<span class="text-[9px] bg-red-100 text-red-700 border border-red-400 font-bold rounded px-1 mt-0.5 leading-tight truncate max-w-full" title="ห้องชน ไม่มีห้องว่าง">⚠️ ${pRoom}</span>`;
+                                } else {
+                                    let icon = cellData.requiredRoom ? '🔒' : '';
+                                    roomTagHtml = `<span class="text-[9px] bg-white/90 text-orange-700 border border-orange-200 font-bold rounded px-1 mt-0.5 leading-tight truncate max-w-full">${icon}${pRoom}</span>`;
+                                }
+                            }
                             cellContent = `
                                 <div class="w-full h-full p-0.5 cursor-move relative overflow-hidden" draggable="true" ondragstart="handleDragStart(event, '${key}')" title="${room ? 'ห้อง: ' + room : subj}">
                                     ${extraTag}
-                                    <div class="${cardColor} hover:shadow-md rounded-md h-full w-full flex flex-col items-center justify-center transition py-1 px-0.5">
+                                    <div class="${cardColor} hover:shadow-md rounded-md h-full w-full flex flex-col items-center justify-center transition py-0.5 px-0.5">
                                         <span class="font-extrabold ${txtColor} text-[11px] leading-none mb-0.5 truncate max-w-full">${subj}</span>
                                         ${subjCode ? `<span class="text-[9px] text-gray-500 font-bold leading-none mb-0.5">${subjCode}</span>` : ''}
                                         ${displayRoom ? `<span class="text-[10px] ${subColor} font-bold opacity-80 leading-none truncate max-w-full">${displayRoom}</span>` : ''}
+                                        ${roomTagHtml}
                                     </div>
                                 </div>`;
                         }
@@ -2786,41 +2800,53 @@ window.saveTeacher = () => {
             if (!window.appState.studentFixedSchedule) window.appState.studentFixedSchedule = {};
             if (!window.appState.fixedSchedule) window.appState.fixedSchedule = {};
 
+            // 1. ล็อกลงตารางนักเรียนโดยตรง
             selectedRooms.forEach(room => {
                 selectedDays.forEach(d => {
                     selectedPeriods.forEach(p => {
                         window.appState.studentFixedSchedule[`${room}_${d}_${p}`] = {
-                            type: 'activity',
-                            label: actName,
-                            subjName: actName,
-                            subjCode: actCode,
-                            room: actRoom,
-                            isActivity: true
+                            type: 'activity', label: actName, subjName: actName,
+                            subjCode: actCode, room: actRoom, isActivity: true
                         };
                     });
                 });
             });
 
-            const matchedTeachers = new Set(manualTeachers);
+            // 2. Auto-Sync ครูจาก Step 2 โดยแยกตามห้องที่ครูคนนั้นรับผิดชอบจริง (เช่น ม.2 vs ม.2/1)
+            const teacherRoomMap = {}; // tName -> { rooms: Set, code, room }
             (window.appState.teachers || []).forEach(t => {
                 if (t.isActivity && t.subjName === actName) {
                     const tExpanded = window.expandRooms(t.rooms);
-                    if (selectedRooms.some(r => tExpanded.includes(r))) matchedTeachers.add(t.name);
+                    const myRooms = selectedRooms.filter(r => tExpanded.includes(r));
+                    if (myRooms.length > 0) {
+                        if (!teacherRoomMap[t.name]) {
+                            teacherRoomMap[t.name] = { rooms: new Set(), code: actCode || t.subjCode || '', place: actRoom || t.requiredRoom || t.defaultRoom || '' };
+                        }
+                        myRooms.forEach(r => teacherRoomMap[t.name].rooms.add(r));
+                    }
                 }
             });
 
-            const combinedRoomStr = selectedRooms.join('+');
-            matchedTeachers.forEach(tName => {
+            // ครูที่ผู้ใช้ติ๊กเลือกเพิ่มเติมเอง
+            manualTeachers.forEach(tName => {
+                if (!teacherRoomMap[tName]) {
+                    teacherRoomMap[tName] = { rooms: new Set(selectedRooms), code: actCode, place: actRoom };
+                }
+            });
+
+            const syncedCount = Object.keys(teacherRoomMap).length;
+            Object.entries(teacherRoomMap).forEach(([tName, info]) => {
+                const roomStr = Array.from(info.rooms).join('+');
                 selectedDays.forEach(d => {
                     selectedPeriods.forEach(p => {
                         window.appState.fixedSchedule[`${tName}_${d}_${p}`] = {
                             type: 'subject',
-                            label: `${actName} ${combinedRoomStr}`,
+                            label: `${actName} ${roomStr}`,
                             subjName: actName,
-                            subjCode: actCode,
-                            targetRooms: combinedRoomStr,
+                            subjCode: info.code,
+                            targetRooms: roomStr,
                             isActivity: true,
-                            room: actRoom
+                            room: info.place
                         };
                     });
                 });
@@ -2830,7 +2856,7 @@ window.saveTeacher = () => {
             renderStep3Grid();
             if (window.calculateTotalPeriods) window.calculateTotalPeriods();
             window.autoSave();
-            showAppAlert('สำเร็จ!', `ลงกิจกรรม "${actName}" ให้ ${selectedRooms.length} ห้อง และซิงค์ไปยังครู ${matchedTeachers.size} ท่านเรียบร้อยแล้ว`, 'success');
+            showAppAlert('สำเร็จ!', `ลงกิจกรรม "${actName}" ให้ ${selectedRooms.length} ห้อง และซิงค์ไปยังครู ${syncedCount} ท่านตามห้องที่รับผิดชอบเรียบร้อยแล้ว`, 'success');
         };
 
         const days = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'];
@@ -2868,7 +2894,13 @@ window.saveTeacher = () => {
                     let html = `
                     <div id="step3_s_${rObj.room}" class="bg-white rounded-2xl shadow-sm border-2 border-gray-200 overflow-hidden flex flex-col">
                         <div class="flex justify-between items-center p-3 bg-emerald-50 border-b border-emerald-100">
-                            <h4 class="font-bold text-emerald-900 text-base"><i class="fa-solid fa-users-rectangle mr-2 text-emerald-600"></i>ห้อง ${rObj.room} <span class="text-xs font-normal text-emerald-600">(เรียนวันละ ${rObj.maxP} คาบ)</span></h4>
+                            <h4 class="font-bold text-emerald-900 text-base"><i class="fa-solid fa-users-rectangle mr-2 text-emerald-600"></i>ห้อง ${rObj.room}</h4>
+                            <div class="flex items-center space-x-1.5 text-xs bg-white px-2.5 py-1 rounded-lg border border-emerald-200 shadow-xs">
+                                <span class="text-emerald-700 font-semibold">เรียนวันละ:</span>
+                                <select onchange="setRoomCustomPeriod('${rObj.room}', this.value)" class="border-0 p-0 text-xs font-extrabold text-indigo-700 focus:ring-0 bg-transparent cursor-pointer">
+                                    ${Array.from({length: periodsCount}, (_, idx) => `<option value="${idx+1}" ${(idx+1) === rObj.maxP ? 'selected' : ''}>${idx+1} คาบ</option>`).join('')}
+                                </select>
+                            </div>
                         </div>
                         <div class="overflow-x-auto p-3 bg-gray-50/50">
                             <table class="w-full text-sm text-center border-collapse min-w-[650px]">
@@ -3053,6 +3085,14 @@ window.saveTeacher = () => {
             const key = `${room}_${dIdx}_${pIdx}`;
             if (isOpen) window.appState.studentFixedSchedule[key] = { type: 'open', label: 'เปิดคาบเพิ่ม' };
             else delete window.appState.studentFixedSchedule[key];
+            window.renderStep3Grid();
+            if (window.calculateTotalPeriods) window.calculateTotalPeriods();
+            window.autoSave();
+        };
+
+        window.setRoomCustomPeriod = (room, val) => {
+            if (!window.appState.roomCustomPeriods) window.appState.roomCustomPeriods = {};
+            window.appState.roomCustomPeriods[room] = parseInt(val);
             window.renderStep3Grid();
             if (window.calculateTotalPeriods) window.calculateTotalPeriods();
             window.autoSave();
@@ -3311,34 +3351,26 @@ window.saveTeacher = () => {
             container.innerHTML = html;
         };
 
-        // สั่งบันทึกและรันห้องอัตโนมัติ 3 ลำดับ (1. ห้องบังคับ -> 2. ห้องปกติ -> 3. ผลักไปห้องว่างอื่น)
-        window.applyRoomAssignments = () => {
-            if (!window.appState.roomMappingConfig) window.appState.roomMappingConfig = {};
+        // ฟังก์ชันกลางรันจัดห้องอัตโนมัติ 3 ลำดับ (เรียกใช้ได้ทั้งท้าย Step 4 และจากปุ่มใน Step 5)
+        window.runAutoRoomAssignment = (showAlertMsg = false) => {
+            if (!window.appState.roomMappingConfig) window.appState.roomMappingConfig = { classRooms: {}, teacherRooms: {}, extraRooms: "" };
             if (!window.appState.roomMappingConfig.classRooms) window.appState.roomMappingConfig.classRooms = {};
             if (!window.appState.roomMappingConfig.teacherRooms) window.appState.roomMappingConfig.teacherRooms = {};
-
-            document.querySelectorAll('.class-room-input').forEach(el => {
-                window.appState.roomMappingConfig.classRooms[el.getAttribute('data-class')] = el.value.trim();
-            });
-            document.querySelectorAll('.teacher-room-input').forEach(el => {
-                window.appState.roomMappingConfig.teacherRooms[el.getAttribute('data-teacher')] = el.value.trim();
-            });
-            const extraInput = document.getElementById('extraRoomsInput');
-            if (extraInput) window.appState.roomMappingConfig.extraRooms = extraInput.value.trim();
 
             window.appState.assignedRooms = {};
             window.appState.roomStatus = {};
             const sys = window.appState.roomSystem || 'fixed';
             const periodsCount = parseInt(window.appState.config?.periods) || 9;
 
-            // รวบรวมคลังห้องเรียนปกติทั้งหมด (ไม่รวมห้องบังคับเฉพาะทาง เพื่อไม่ให้วิชาทั่วไปถูกผลักไปแย่งห้องแล็บ)
+            const splitRooms = (str) => String(str || '').split(/[,|]/).map(r => r.trim()).filter(r => r);
+
+            // คลังห้องบังคับเฉพาะทาง (ไม่ให้วิชาทั่วไปถูกผลักมาแย่ง)
             const requiredOnlySet = new Set();
             (window.appState.teachers || []).forEach(t => {
-                if (t.requiredRoom) {
-                    t.requiredRoom.split('|').forEach(r => { if (r.trim()) requiredOnlySet.add(r.trim()); });
-                }
+                if (t.requiredRoom) splitRooms(t.requiredRoom).forEach(r => requiredOnlySet.add(r));
             });
 
+            // คลังห้องปกติสำหรับใช้ผลักเมื่อห้องชน
             const roomPoolSet = new Set();
             (window.appState.teachers || []).forEach(t => {
                 if (t.defaultRoom && !requiredOnlySet.has(t.defaultRoom)) roomPoolSet.add(t.defaultRoom);
@@ -3346,7 +3378,7 @@ window.saveTeacher = () => {
             Object.values(window.appState.roomMappingConfig.classRooms).forEach(r => { if(r && r !== '-' && !requiredOnlySet.has(r)) roomPoolSet.add(r); });
             Object.values(window.appState.roomMappingConfig.teacherRooms).forEach(r => { if(r && r !== '-' && !requiredOnlySet.has(r)) roomPoolSet.add(r); });
             if (window.appState.roomMappingConfig.extraRooms) {
-                window.appState.roomMappingConfig.extraRooms.split(',').forEach(r => { if(r.trim()) roomPoolSet.add(r.trim()); });
+                splitRooms(window.appState.roomMappingConfig.extraRooms).forEach(r => roomPoolSet.add(r));
             }
             const roomPool = Array.from(roomPoolSet).sort();
 
@@ -3355,12 +3387,12 @@ window.saveTeacher = () => {
 
             for (let d = 0; d < 5; d++) {
                 for (let p = 1; p <= periodsCount; p++) {
-                    const usedInSlot = {}; // roomName -> { label }
-                    const slotKeys = Object.keys(window.appState.generatedSchedule).filter(k => k.endsWith(`_${d}_${p}`));
+                    const usedInSlot = {};
+                    const slotKeys = Object.keys(window.appState.generatedSchedule || {}).filter(k => k.endsWith(`_${d}_${p}`));
                     const pendingNormal = [];
                     const pendingPush = [];
 
-                    // ลำดับที่ 1: ลงห้องบังคับ (requiredRoom) และกิจกรรมก่อนเสมอ (ห้ามโดนผลัก)
+                    // ลำดับที่ 1: ห้องบังคับและกิจกรรม
                     slotKeys.forEach(key => {
                         const data = window.appState.generatedSchedule[key];
                         if (!data || data.type !== 'subject' || data.isVirtualFree) return;
@@ -3370,9 +3402,8 @@ window.saveTeacher = () => {
                             return;
                         }
                         if (data.requiredRoom) {
-                            const reqPool = data.requiredRoom.split('|').map(r => r.trim()).filter(r => r);
+                            const reqPool = splitRooms(data.requiredRoom);
                             const isFreePlace = (r) => (r === "สนาม" || r === "ลานกิจกรรม" || r === "-");
-                            // เลือกห้องที่ว่างหรือสอนร่วมกันอยู่
                             const chosen = reqPool.find(r => isFreePlace(r) || !usedInSlot[r] || usedInSlot[r].label === data.label);
                             if (chosen) {
                                 window.appState.assignedRooms[key] = chosen;
@@ -3388,25 +3419,22 @@ window.saveTeacher = () => {
                         }
                     });
 
-                    // ลำดับที่ 2: ลงห้องปกติ (จาก Excel -> ถ้าเว้นว่างค่อยดึงจากการตั้งค่า Step 5)
+                    // ลำดับที่ 2: ห้องปกติ (จาก Excel -> ถ้าเว้นว่างดึงจาก Step 5)
                     pendingNormal.forEach(key => {
                         const data = window.appState.generatedSchedule[key];
                         const tName = key.split('_')[0];
                         const sRoom = data.label.split(' ').slice(-1)[0];
-
                         let preferred = data.defaultRoom || "";
                         if (!preferred) {
                             preferred = (sys === 'fixed')
                                 ? (window.appState.roomMappingConfig.teacherRooms[tName] || window.appState.roomMappingConfig.classRooms[sRoom] || "")
                                 : (window.appState.roomMappingConfig.teacherRooms[tName] || "");
                         }
-
                         if (!preferred) {
                             window.appState.assignedRooms[key] = "";
                             window.appState.roomStatus[key] = 'normal';
                             return;
                         }
-
                         const isFreePlace = (preferred === "สนาม" || preferred === "ลานกิจกรรม" || preferred === "-");
                         if (isFreePlace || !usedInSlot[preferred] || usedInSlot[preferred].label === data.label) {
                             window.appState.assignedRooms[key] = preferred;
@@ -3417,7 +3445,7 @@ window.saveTeacher = () => {
                         }
                     });
 
-                    // ลำดับที่ 3: ผลักห้องปกติที่ชนกันไปลงห้องว่างอื่นในคลังห้องปกติ
+                    // ลำดับที่ 3: ผลักห้องปกติที่ชนไปห้องว่างอื่น
                     pendingPush.forEach(item => {
                         const freeRoom = roomPool.find(r => !usedInSlot[r] && r !== "สนาม" && r !== "ลานกิจกรรม");
                         if (freeRoom) {
@@ -3434,13 +3462,32 @@ window.saveTeacher = () => {
                 }
             }
 
+            if (showAlertMsg) {
+                let msg = `ลงห้องเรียนเรียบร้อยแล้ว (ล็อกห้องบังคับก่อน 100%)`;
+                if (pushedCount > 0) msg += `<br>• <span class="text-amber-600 font-bold">ผลักไปห้องว่างอื่น ${pushedCount} คาบ (สีเหลือง ⇄)</span>`;
+                if (noRoomCount > 0) msg += `<br>• <span class="text-red-600 font-bold">ไม่มีห้องว่างเหลือ ${noRoomCount} คาบ (สีแดง ⚠️)</span>`;
+                showAppAlert('จัดห้องอัตโนมัติสำเร็จ', msg, noRoomCount > 0 ? 'warning' : 'success');
+            }
+        };
+
+        window.applyRoomAssignments = () => {
+            if (!window.appState.roomMappingConfig) window.appState.roomMappingConfig = {};
+            if (!window.appState.roomMappingConfig.classRooms) window.appState.roomMappingConfig.classRooms = {};
+            if (!window.appState.roomMappingConfig.teacherRooms) window.appState.roomMappingConfig.teacherRooms = {};
+
+            document.querySelectorAll('.class-room-input').forEach(el => {
+                window.appState.roomMappingConfig.classRooms[el.getAttribute('data-class')] = el.value.trim();
+            });
+            document.querySelectorAll('.teacher-room-input').forEach(el => {
+                window.appState.roomMappingConfig.teacherRooms[el.getAttribute('data-teacher')] = el.value.trim();
+            });
+            const extraInput = document.getElementById('extraRoomsInput');
+            if (extraInput) window.appState.roomMappingConfig.extraRooms = extraInput.value.trim();
+
             closeRoomSettingsModal();
+            window.runAutoRoomAssignment(true);
             window.renderStep5Grid();
             window.autoSave();
-            let msg = `ลงห้องเรียนเรียบร้อยแล้ว (ล็อกห้องบังคับก่อน 100%)`;
-            if (pushedCount > 0) msg += `<br>• <span class="text-amber-600 font-bold">ผลักไปห้องว่างอื่น ${pushedCount} คาบ (สีเหลือง ⇄)</span>`;
-            if (noRoomCount > 0) msg += `<br>• <span class="text-red-600 font-bold">ไม่มีห้องว่างเหลือ ${noRoomCount} คาบ (สีแดง ⚠️)</span>`;
-            showAppAlert('จัดห้องอัตโนมัติสำเร็จ', msg, noRoomCount > 0 ? 'warning' : 'success');
         };
 
         // ฟังก์ชันวาดตารางทั้งหมดของครูทุกคน (แสดงครบทุกคนเสมอ)
