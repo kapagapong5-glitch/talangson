@@ -611,9 +611,8 @@
                             <div class="border-t pt-3">
                                 <label class="font-semibold text-gray-700 block mb-2">3. การจัดหน้ากระดาษ (ดาวน์โหลด)</label>
                                 <select id="cfgColumns" class="w-full border border-gray-300 rounded p-2 focus:ring-indigo-500 font-medium">
-                                    <option value="1">1 ตาราง / หน้า (A4 แนวนอน เต็มแผ่น)</option>
-                                    <option value="2">4 ตาราง / หน้า (2 คอลัมน์ × 2 แถว)</option>
-                                    <option value="3">6 ตาราง / หน้า (3 คอลัมน์ × 2 แถว)</option>
+                                    <option value="1">1 คอลัมน์ (2 ตาราง / หน้า A4 แนวตั้ง — บน-ล่าง)</option>
+                                    <option value="2">2 คอลัมน์ (8 ตาราง / หน้า A4 แนวตั้ง — 2×4)</option>
                                 </select>
                                 <p class="text-[10px] text-gray-500 mt-1">* ระบบจะคำนวณแถวและตัดหน้าให้อัตโนมัติ</p>
                             </div>
@@ -4444,7 +4443,7 @@ window.saveTeacher = () => {
             try {
                 const fonts = await loadThaiFontsForJsPDF();
                 const { jsPDF } = window.jspdf;
-                const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
                 pdf.addFileToVFS('Sarabun-Regular.ttf', fonts.regular);
                 pdf.addFont('Sarabun-Regular.ttf', 'Sarabun', 'normal');
@@ -4454,13 +4453,13 @@ window.saveTeacher = () => {
                 const periodsCount = parseInt(window.appState.config?.periods) || 9;
                 const weekDays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.'];
 
-                // กำหนดสัดส่วนกระดาษ A4 แนวนอน (297 x 210 mm) แบบพอดีเป๊ะ
-                const pageW = 297, pageH = 210;
-                const layout = config.cols === 1
-                    ? { cols: 1, rows: 1, perPage: 1, margin: 10, gap: 0, pad: 5, titleFs: 16, subFs: 12.5, thFs: 11, timeFs: 8.5, cellFs: 11, subCellFs: 9.5, lineGap: 4.4 }
-                    : config.cols === 2
-                    ? { cols: 2, rows: 2, perPage: 4, margin: 7, gap: 5, pad: 3, titleFs: 10.5, subFs: 8.5, thFs: 7.5, timeFs: 5.8, cellFs: 7.8, subCellFs: 6.8, lineGap: 2.9 }
-                    : { cols: 3, rows: 2, perPage: 6, margin: 6, gap: 4, pad: 2.5, titleFs: 9, subFs: 7.5, thFs: 6.5, timeFs: 4.8, cellFs: 6.8, subCellFs: 5.8, lineGap: 2.7 };
+                // A4 แนวตั้ง (210 x 297 mm) — สัดส่วนกรอบ ~1.42:1 สมส่วนเหมือนภาพตัวอย่าง
+                // ตารางห้อง (room) ล็อกเป็น บน-ล่าง (2 ห้อง/หน้า) อัตโนมัติ
+                const pageW = 210, pageH = 297;
+                const useCols = (currentExportTab === 'room' || config.cols === 1) ? 1 : 2;
+                const layout = useCols === 1
+                    ? { cols: 1, rows: 2, perPage: 2, margin: 10, gap: 8, pad: 4, titleFs: 13.5, subFs: 10.5, thFs: 9, timeFs: 7, cellFs: 9.5, subCellFs: 8.2, lineGap: 3.4 }
+                    : { cols: 2, rows: 4, perPage: 8, margin: 7, gap: 5, pad: 2, titleFs: 8.2, subFs: 6.8, thFs: 6, timeFs: 4.5, cellFs: 6.2, subCellFs: 5.4, lineGap: 2.15 };
 
                 const cardW = (pageW - (layout.margin * 2) - (layout.gap * (layout.cols - 1))) / layout.cols;
                 const cardH = (pageH - (layout.margin * 2) - (layout.gap * (layout.rows - 1))) / layout.rows;
