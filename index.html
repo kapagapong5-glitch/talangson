@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SheetJS สำหรับ Excel -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- ExcelJS สำหรับสร้างไฟล์เทมเพลต Excel แบบจัดสี เส้นขอบ และความกว้างคอลัมน์สวยงาม -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <!-- jsPDF สำหรับออกรายงาน -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- html2canvas สำหรับแปลงตารางเป็นไฟล์ PDF ดาวน์โหลดทันที -->
@@ -1867,20 +1869,157 @@ function goToStep(step) {
 
         // --- ระบบจัดการครูผู้สอน (Step 2) ---
         
-window.downloadTemplate = () => {
-    const ws_data = [
-        ["ชื่อครู", "วิชา (ย่อไม่เกิน 8 ตัว)", "รหัสวิชา", "หน่วยกิต", "ห้องที่สอน (คั่นด้วยลูกน้ำ)", "รูปแบบการสอน (1,2,3,4)", "กลุ่มเรียนรวม (เว้นว่างได้)", "คาบกิจกรรม (1=ใช่)", "ห้องปกติ (เว้นว่างได้)", "คอม1, คอม2"],
-        ["นายสมชาย เรียนดี", "คณิต", "ค23101", 1.5, "ม.3/1, ม.3/2", "1", "", "", "215", ""],
-        ["ครูคอม", "คอมฯ", "ง31201", 1.0, "ม.4/1, ม.4/2", "2", "", "", "", "คอม1|คอม2"],
-        ["ครูพละ", "พละ", "พ21101", 0.5, "ม.1/1", "1", "พละ1", "", "", "สนาม"],
-        ["ครูพละ", "พละ", "พ22101", 0.5, "ม.2/1", "1", "พละ1", "", "", "สนาม"],
-        ["ครูสมหญิง", "ลูกเสือ", "ก21901", 0.5, "ม.1", "1", "", "1", "", "ลานกิจกรรม"]
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(ws_data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "TeachersTemplate");
-    XLSX.writeFile(wb, "แบบฟอร์มเพิ่มครูผู้สอน.xlsx");
-};
+// ดาวน์โหลดไฟล์เทมเพลต Excel แบบจัดสี เส้นขอบ ความกว้างคอลัมน์ และตัวอย่างครบทุกกรณี (ExcelJS)
+        window.downloadTemplate = async () => {
+            if (typeof ExcelJS === 'undefined') {
+                return showAppAlert('ข้อผิดพลาด', 'ไม่พบไลบรารี ExcelJS กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บครับ', 'error');
+            }
+
+            try {
+                const wb = new ExcelJS.Workbook();
+                const ws = wb.addWorksheet('TeachersTemplate', {
+                    views: [{ state: 'frozen', ySplit: 1 }]
+                });
+
+                // กำหนดหัวตารางและความกว้างคอลัมน์ให้พอดีไม่โดนลูกศร Filter บัง
+                ws.columns = [
+                    { header: 'ชื่อครู', key: 'name', width: 26 },
+                    { header: 'วิชา (ย่อไม่เกิน 8 ตัว)', key: 'subj', width: 20 },
+                    { header: 'รหัสวิชา', key: 'code', width: 14 },
+                    { header: 'หน่วยกิต', key: 'credit', width: 12 },
+                    { header: 'ห้องที่สอน (คั่นด้วยลูกน้ำ)', key: 'rooms', width: 26 },
+                    { header: 'รูปแบบการสอน (1,2,3,4)', key: 'ptype', width: 20 },
+                    { header: 'กลุ่มเรียนรวม (เว้นว่างได้)', key: 'merge', width: 22 },
+                    { header: 'คาบกิจกรรม (1=ใช่)', key: 'act', width: 18 },
+                    { header: 'ห้องปกติ (เว้นว่างได้)', key: 'defRoom', width: 20 },
+                    { header: 'ห้องบังคับ (คั่นด้วย , ได้)', key: 'reqRoom', width: 28 }
+                ];
+
+                // ตัวอย่างข้อมูลครบทุกประเภทการจัดคาบ (พร้อมรหัสสีแยกประเภท)
+                const sampleRows = [
+                    // 1. คาบเดี่ยว + ห้องปกติเดี่ยว (พื้นขาว)
+                    { data: ['นายสมชาย ไทยดี', 'ไทย', 'ท21101', 1.5, 'ม.1/1, ม.1/2, ม.1/3', 1, '', '', '101', ''], bg: 'FFFFFF' },
+                    { data: ['นางสาววรรณา อักษร', 'ไทย', 'ท22101', 1.5, 'ม.2/1, ม.2/2, ม.2/3', 1, '', '', '102', ''], bg: 'FFFFFF' },
+
+                    // 2. แชร์ห้องปกติร่วมกัน (พื้นเหลืองอ่อน - หากชนระบบจะผลักไปห้องว่างอัตโนมัติ)
+                    { data: ['นายจักรวรรดิ ไชยโคตร', 'คณิต', 'ค21101', 2, 'ม.1/1, ม.1/2, ม.1/3', 1, '', '', '201', ''], bg: 'FEF9C3' },
+                    { data: ['นางสาวกัญญา เลขดี', 'คณิต', 'ค22101', 2, 'ม.2/1, ม.2/2, ม.2/3', 1, '', '', '201', ''], bg: 'FEF9C3' },
+
+                    // 3. คาบคู่ (2) + ห้องบังคับกลุ่มคั่นด้วยลูกน้ำ (,) และห้องบังคับเดี่ยว (พื้นส้มอ่อน)
+                    { data: ['นางสาวชลธิชา วิทย์', 'วิทย์', 'ว21101', 2, 'ม.1/1, ม.1/2, ม.1/3', 2, '', '', '', 'แล็บวิทย์1, แล็บวิทย์2'], bg: 'FFEDD5' },
+                    { data: ['นายนรินทร์ เทคโน', 'คำนวณ', 'ว21102', 1, 'ม.1/1, ม.1/2, ม.1/3', 2, '', '', '', 'คอม1, คอม2'], bg: 'FFEDD5' },
+                    { data: ['นายธวัชชัย งานช่าง', 'การงาน', 'ง21101', 1, 'ม.1/1, ม.1/2, ม.1/3', 2, '', '', '', 'โรงฝึกช่าง'], bg: 'FFEDD5' },
+
+                    // 4. เว้นว่างห้องทั้งคู่ (พื้นฟ้าอ่อน - สำหรับไปกดเติมห้องว่างอัตโนมัติในขั้นที่ 5)
+                    { data: ['นางรัตนา สังคมดี', 'สังคม', 'ส21101', 1.5, 'ม.1/1, ม.1/2, ม.1/3', 1, '', '', '', ''], bg: 'E0F2FE' },
+                    { data: ['นางรัตนา สังคมดี', 'ประวัติ', 'ส21102', 1, 'ม.1/1, ม.1/2, ม.1/3', 1, '', '', '', ''], bg: 'E0F2FE' },
+
+                    // 5. สอนร่วม (Co-teaching: รหัสวิชาและห้องเดียวกัน ครู 2 ท่านสอนพร้อมกัน) (พื้นเขียวอ่อน)
+                    { data: ['นางสาวอภิญญา อิ้ง', 'อิ้งสื่อ', 'อ21201', 1, 'ม.1/1, ม.1/2', 1, '', '', '401', ''], bg: 'DCFCE7' },
+                    { data: ['Mr. David Smith', 'อิ้งสื่อ', 'อ21201', 1, 'ม.1/1, ม.1/2', 1, '', '', '401', ''], bg: 'DCFCE7' },
+
+                    // 6. กลุ่มเรียนรวม (Merge Group: ต่างห้อง/ต่างรหัส เรียนพร้อมกันในกลุ่มเดียวกัน) (พื้นชมพูอ่อน)
+                    { data: ['นายอาทิตย์ กีฬา', 'พละ', 'พ21102', 0.5, 'ม.1/1', 1, 'พละ1', '', '', 'สนาม'], bg: 'FCE7F3' },
+                    { data: ['นายอาทิตย์ กีฬา', 'พละ', 'พ22102', 0.5, 'ม.2/1', 1, 'พละ1', '', '', 'สนาม'], bg: 'FCE7F3' },
+
+                    // 7. คาบกิจกรรม (ใส่ 1 เพื่อ Auto-Sync ในขั้นที่ 3 แยกคุมทั้งระดับชั้นและคุมเฉพาะห้อง) (พื้นม่วงอ่อน)
+                    { data: ['นายจักรวรรดิ ไชยโคตร', 'ลูกเสือ', 'ก22901', 0.5, 'ม.2', 1, '', 1, '', 'ลานกิจกรรม'], bg: 'F3E8FF' },
+                    { data: ['นายสมชาย ไทยดี', 'ลูกเสือ', 'ก22901', 0.5, 'ม.2/1', 1, '', 1, '', 'ลานกิจกรรม'], bg: 'F3E8FF' },
+                    { data: ['นายนรินทร์ เทคโน', 'ชุมนุม', 'ก20901', 0.5, 'ม.1, ม.2, ม.3', 1, '', 1, '', 'คอม1'], bg: 'F3E8FF' }
+                ];
+
+                const thinBorder = {
+                    top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                    left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                    bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                    right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+                };
+
+                // ตกแต่งแถวหัวตาราง (แถวที่ 1)
+                const headerRow = ws.getRow(1);
+                headerRow.height = 36;
+                headerRow.eachCell((cell) => {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+                    cell.font = { name: 'TH SarabunPSK', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                    cell.border = thinBorder;
+                });
+
+                // เพิ่มแถวข้อมูลตัวอย่างพร้อมสีและจัดกึ่งกลาง
+                const centerCols = [3, 4, 6, 7, 8, 9];
+                sampleRows.forEach((item) => {
+                    const row = ws.addRow(item.data);
+                    row.height = 24;
+                    row.eachCell({ includeEmpty: true }, (cell, colNum) => {
+                        cell.font = { name: 'TH SarabunPSK', size: 14, color: { argb: 'FF1F2937' } };
+                        cell.alignment = {
+                            horizontal: centerCols.includes(colNum) ? 'center' : 'left',
+                            vertical: 'middle'
+                        };
+                        cell.border = thinBorder;
+                        if (item.bg !== 'FFFFFF') {
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + item.bg } };
+                        }
+                    });
+                });
+
+                // เปิด AutoFilter ครอบทุกคอลัมน์
+                ws.autoFilter = `A1:J${sampleRows.length + 1}`;
+
+                // แผ่นงานที่ 2: คำอธิบายสีและวิธีกรอกสำหรับผู้ใช้ทั่วไป
+                const wsGuide = wb.addWorksheet('คำอธิบายการกรอก');
+                wsGuide.columns = [
+                    { header: 'สีแถวตัวอย่าง', key: 'type', width: 26 },
+                    { header: 'ลักษณะการจัดคาบ', key: 'desc', width: 55 },
+                    { header: 'จุดสำคัญที่ต้องกรอก', key: 'key', width: 42 }
+                ];
+                const gHead = wsGuide.getRow(1);
+                gHead.height = 30;
+                gHead.eachCell((cell) => {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+                    cell.font = { name: 'TH SarabunPSK', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    cell.border = thinBorder;
+                });
+
+                const guideItems = [
+                    { data: ['สีขาว — วิชาปกติ', 'สอนคาบเดี่ยว (1) และมีห้องประจำเดี่ยวของตนเอง', 'ใส่รูปแบบการสอน = 1 และกรอกช่อง "ห้องปกติ"'], bg: 'FFFFFF' },
+                    { data: ['สีเหลือง — แชร์ห้องปกติ', 'ครูหลายคนใช้ห้องปกติเดียวกัน (เช่น 201)', 'หากคาบชน ระบบจะผลักไปห้องว่างอื่นให้ในขั้นที่ 4–5'], bg: 'FEF9C3' },
+                    { data: ['สีส้ม — คาบคู่ / ห้องบังคับ', 'เรียนติดกัน 2 คาบ และบังคับใช้ห้องเฉพาะทางห้ามย้าย', 'ใส่รูปแบบการสอน = 2 และกรอก "ห้องบังคับ" (คั่นด้วย , ได้)'], bg: 'FFEDD5' },
+                    { data: ['สีฟ้า — เว้นว่างห้องเรียน', 'ไม่ระบุห้องปกติหรือห้องบังคับใน Excel', 'นำไปกด "เติมห้องว่างอัตโนมัติ" หรือจิ้มเลือกห้องในขั้นที่ 5'], bg: 'E0F2FE' },
+                    { data: ['สีเขียว — สอนร่วม (Co-teaching)', 'ครู 2 ท่านสอนร่วมกันในวิชาและห้องเดียวกัน', 'กรอก 2 แถวให้ "รหัสวิชา" และ "ห้องที่สอน" ตรงกัน'], bg: 'DCFCE7' },
+                    { data: ['สีชมพู — กลุ่มเรียนรวม', 'นักเรียนหลายห้องหรือต่างรหัสวิชาเรียนรวมในคาบเดียว', 'ตั้งชื่อในช่อง "กลุ่มเรียนรวม" ให้เหมือนกัน (เช่น พละ1)'], bg: 'FCE7F3' },
+                    { data: ['สีม่วง — คาบกิจกรรม', 'ลูกเสือ, บำเพ็ญ, ชุมนุม ที่ใช้ซิงค์กับขั้นที่ 3', 'ใส่เลข 1 ในช่อง "คาบกิจกรรม" (ระบุได้ทั้งระดับ ม.2 หรือรายห้อง ม.2/1)'], bg: 'F3E8FF' }
+                ];
+                guideItems.forEach((g) => {
+                    const r = wsGuide.addRow(g.data);
+                    r.height = 25;
+                    r.eachCell({ includeEmpty: true }, (cell, colNum) => {
+                        cell.font = { name: 'TH SarabunPSK', size: 14, bold: colNum === 1, color: { argb: 'FF1F2937' } };
+                        cell.alignment = { vertical: 'middle', wrapText: true };
+                        cell.border = thinBorder;
+                        if (g.bg !== 'FFFFFF') {
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + g.bg } };
+                        }
+                    });
+                });
+
+                // สร้างไฟล์และสั่งดาวน์โหลดทันที
+                const buffer = await wb.xlsx.writeBuffer();
+                const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Talangson_Template_ตัวอย่างครบทุกแบบ.xlsx';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                console.error('Template Download Error:', err);
+                showAppAlert('ข้อผิดพลาด', 'ไม่สามารถสร้างไฟล์เทมเพลตได้: ' + err.message, 'error');
+            }
+        };
 
 window.handleFileUpload = (event) => {
     const file = event.target.files[0];
