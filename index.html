@@ -181,11 +181,12 @@
         /* เว้นระยะด้านซ้ายให้เนื้อหาหลักบนจอคอม เพื่อไม่ให้แถบลอยบังตาราง */
         @media (min-width: 1024px) {
             body.has-floating-sidebar .main-content-wrap {
-                padding-left: 245px !important;
+                padding-left: 248px !important;
+                padding-right: 20px !important;
                 transition: padding-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             }
             body.has-floating-sidebar.sidebar-collapsed .main-content-wrap {
-                padding-left: 95px !important;
+                padding-left: 98px !important;
             }
         }
         @media (max-width: 1023px) {
@@ -361,7 +362,7 @@
     </aside>
 
     <!-- Main Container -->
-    <div class="max-w-7xl mx-auto px-4 py-8 main-content-wrap">
+    <div class="w-full px-4 py-6 main-content-wrap">
         <!-- Forms Container -->
         <div class="bg-white rounded-xl shadow-md p-6 min-h-[500px]">
             
