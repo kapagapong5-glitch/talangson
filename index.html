@@ -2221,6 +2221,65 @@ window.saveTeacher = () => {
             return 0;
         };
 
+        // ตัดข้อความในวงเล็บท้ายรหัสวิชาออก เช่น "อ21101(ท)" -> "อ21101"
+        window.getBaseSubjCode = (code) => {
+            return String(code || '').replace(/\(.*?\)/g, '').trim();
+        };
+
+        // ตรวจสอบว่าห้องเรียนใน roomList เรียนวิชาฐานเดียวกันในวัน d ไปแล้วหรือยัง (กัน อ21101 กับ อ21101(ท) ตกวันเดียวกัน)
+        window.hasBaseSubjectOnDay = (schedule, roomList, d, subjCode, subjName, targetRoomSubjMap = null) => {
+            const normalizeCode = (c) => {
+                const base = window.getBaseSubjCode(c);
+                return base === 'NO_CODE' ? '' : base;
+            };
+            const targetBase = normalizeCode(subjCode);
+            const rawTarget = Array.isArray(roomList) ? roomList.join(',') : String(roomList || '');
+            const targetRooms = window.expandRooms(rawTarget);
+            if (targetRooms.length === 0) return false;
+
+            for (const key in schedule) {
+                const parts = key.split('_');
+                if (parseInt(parts[1]) !== d) continue;
+                const cell = schedule[key];
+                if (!cell || cell.type !== 'subject' || cell.isActivity || cell.isVirtualFree) continue;
+
+                const existingRoomStr = cell.targetRooms !== undefined ? cell.targetRooms : (cell.label ? cell.label.trim().split(' ').slice(-1)[0] : '');
+                const cellRooms = window.expandRooms(existingRoomStr);
+                const sharedRooms = targetRooms.filter(r => cellRooms.includes(r));
+                if (sharedRooms.length === 0) continue;
+
+                const labelParts = String(cell.label || '').trim().split(' ');
+                const fallbackSubjName = cell.subjName || (labelParts.length > 1 ? labelParts.slice(0, -1).join(' ') : String(cell.label || ''));
+                let fallbackCode = cell.subjCode;
+                if (!fallbackCode) {
+                    const tName = parts[0];
+                    const tObj = (window.appState.teachers || []).find(t =>
+                        t.name === tName &&
+                        t.subjName === fallbackSubjName &&
+                        window.expandRooms(t.rooms).some(r => cellRooms.includes(r))
+                    ) || (window.appState.teachers || []).find(t => t.name === tName && t.subjName === fallbackSubjName);
+                    fallbackCode = tObj ? tObj.subjCode : '';
+                }
+
+                for (const sr of sharedRooms) {
+                    const tInfo = (targetRoomSubjMap && targetRoomSubjMap[sr]) ? targetRoomSubjMap[sr] : null;
+                    const cInfo = (cell.roomSubjMap && cell.roomSubjMap[sr]) ? cell.roomSubjMap[sr] : null;
+
+                    const tBase = tInfo ? normalizeCode(tInfo.subjCode) : targetBase;
+                    const tNameSubj = tInfo ? (tInfo.subjName || '') : (subjName || '');
+                    const cBase = cInfo ? normalizeCode(cInfo.subjCode) : normalizeCode(fallbackCode);
+                    const cNameSubj = cInfo ? (cInfo.subjName || '') : fallbackSubjName;
+
+                    const isSameSubj = (tBase && cBase)
+                        ? (tBase === cBase)
+                        : (tNameSubj && cNameSubj && tNameSubj === cNameSubj);
+
+                    if (isSameSubj) return true;
+                }
+            }
+            return false;
+        };
+
         
         window.generateAutoSchedule = () => {
             window.showLoader();
@@ -2443,7 +2502,7 @@ window.saveTeacher = () => {
                     for (let ds of dayScores) {
                         if (placed) break;
                         let d = ds.day;
-                        if (cls.length === 1 && hasGroupToday(window.appState.generatedSchedule, cls, d)) continue;
+                        if (cls.length === 1 && (hasGroupToday(window.appState.generatedSchedule, cls, d) || window.hasBaseSubjectOnDay(window.appState.generatedSchedule, cls.room, d, cls.subjCode, cls.subjName, cls.roomSubjMap))) continue;
                         let periodsArr = Array.from({length: periodsCount}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
                         for (let p of periodsArr) {
                             if (canPlaceGroup(window.appState.generatedSchedule, cls, d, p, cls.length)) {
@@ -4378,7 +4437,7 @@ window.saveTeacher = () => {
                     if (cell) {
                         if (config.tab === 'teacher') {
                             content += config.showSubjAbbr ? `<div class="font-bold text-[11px] leading-tight">${cell.subjAbbr}</div>` : '';
-                            content += (config.showSubjCode && cell.subjCode) ? `<div class="text-[9px] leading-tight">${cell.subjCode}</div>` : '';
+                            content += (config.showSubjCode && cell.subjCode) ? `<div class="text-[9px] leading-tight">${window.getBaseSubjCode(cell.subjCode)}</div>` : '';
                             content += (config.showStudentRoom && cell.sRoom) ? `<div class="font-bold text-[10px] leading-tight">${cell.sRoom}</div>` : '';
                             content += (config.showTeachRoom && cell.pRoom && cell.pRoom !== "-") ? `<div class="text-[9px] leading-tight mt-0.5">(${cell.pRoom})</div>` : '';
                         } else if (config.tab === 'student') {
@@ -4817,12 +4876,12 @@ window.saveTeacher = () => {
                                 const lines = [];
                                 if (config.tab === 'teacher') {
                                     if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'bold' });
-                                    if (config.showSubjCode && cell.subjCode) lines.push({ text: cell.subjCode, fs: layout.subCellFs, style: 'normal' });
+                                    if (config.showSubjCode && cell.subjCode) lines.push({ text: window.getBaseSubjCode(cell.subjCode), fs: layout.subCellFs, style: 'normal' });
                                     if (config.showStudentRoom && cell.sRoom) lines.push({ text: cell.sRoom, fs: layout.subCellFs, style: 'bold' });
                                     if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-') lines.push({ text: `(${cell.pRoom})`, fs: layout.subCellFs, style: 'normal' });
                                 } else if (config.tab === 'student') {
                                     if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'bold' });
-                                    if (config.showSubjCode && cell.subjCode) lines.push({ text: cell.subjCode, fs: layout.subCellFs, style: 'normal' });
+                                    if (config.showSubjCode && cell.subjCode) lines.push({ text: window.getBaseSubjCode(cell.subjCode), fs: layout.subCellFs, style: 'normal' });
                                     if (!cell.isActivity && config.showTeacherName) {
                                         const tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
                                         if (tn) lines.push({ text: tn, fs: layout.subCellFs, style: 'normal', color: [55, 65, 81] });
@@ -4832,7 +4891,7 @@ window.saveTeacher = () => {
                                     }
                                 } else if (config.tab === 'room') {
                                     if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'bold' });
-                                    if (config.showSubjCode && cell.subjCode) lines.push({ text: cell.subjCode, fs: layout.subCellFs, style: 'normal' });
+                                    if (config.showSubjCode && cell.subjCode) lines.push({ text: window.getBaseSubjCode(cell.subjCode), fs: layout.subCellFs, style: 'normal' });
                                     if (!cell.isActivity && config.showTeacherName) {
                                         const tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
                                         if (tn) lines.push({ text: tn, fs: layout.subCellFs, style: 'normal', color: [55, 65, 81] });
