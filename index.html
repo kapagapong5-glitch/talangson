@@ -104,6 +104,106 @@
                 line-height: 1.15;
             }
         }
+
+        /* --- Floating Left Sidebar (แถบขั้นตอนลอยฝั่งซ้าย) --- */
+        #floatingStepper {
+            position: fixed;
+            left: 16px;
+            top: 88px;
+            z-index: 45;
+            width: 215px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 12px 32px -8px rgba(30, 58, 138, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+            padding: 12px 10px;
+            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s ease;
+        }
+        #floatingStepper.collapsed {
+            width: 66px;
+            padding: 12px 8px;
+        }
+        #floatingStepper.collapsed .step-label,
+        #floatingStepper.collapsed .sidebar-title {
+            display: none;
+        }
+        .side-step-btn {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 7px 8px;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            text-align: left;
+            border: 1px solid transparent;
+        }
+        .side-step-btn:hover {
+            background: rgba(239, 246, 255, 0.9);
+            transform: translateX(2px);
+        }
+        .side-step-btn.active {
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+            color: #ffffff !important;
+            box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.45);
+        }
+        .side-step-btn.active .step-num {
+            background: #ffffff;
+            color: #2563eb;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        .side-step-btn.active .step-label {
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+        .side-step-btn.done .step-num {
+            background: #2563eb;
+            color: #ffffff;
+        }
+        .step-num {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 13px;
+            flex-shrink: 0;
+            background: #e2e8f0;
+            color: #475569;
+            transition: all 0.2s ease;
+        }
+        /* เว้นระยะด้านซ้ายให้เนื้อหาหลักบนจอคอม เพื่อไม่ให้แถบลอยบังตาราง */
+        @media (min-width: 1024px) {
+            body.has-floating-sidebar .main-content-wrap {
+                padding-left: 245px !important;
+                transition: padding-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            body.has-floating-sidebar.sidebar-collapsed .main-content-wrap {
+                padding-left: 95px !important;
+            }
+        }
+        @media (max-width: 1023px) {
+            #floatingStepper {
+                position: sticky;
+                top: 64px;
+                left: 0;
+                width: 100% !important;
+                border-radius: 14px;
+                margin-bottom: 16px;
+                overflow-x: auto;
+            }
+            #floatingStepper .steps-list {
+                flex-direction: row !important;
+                gap: 6px;
+            }
+            .side-step-btn { width: auto; white-space: nowrap; }
+        }
     </style>
 </head>
 <body class="text-gray-800">
@@ -210,53 +310,58 @@
         </div>
     </nav>
 
-    <!-- Main Container -->
-    <div class="max-w-7xl mx-auto px-4 py-8">
-        <!-- Progress Stepper -->
-        <div class="mb-8 bg-white pt-6 pb-8 px-6 rounded-xl shadow-sm overflow-x-auto">
-            <div class="relative min-w-[800px] px-4">
-                <!-- แถบเส้นพื้นหลังและเส้นวิ่ง (ปรับให้อยู่กึ่งกลางวงกลมเป๊ะๆ และไม่ล้นขอบ) -->
-                <div class="absolute top-[18px] left-[36px] right-[36px] h-1.5 bg-gray-100 z-0 rounded-full">
-                    <div class="h-full bg-blue-600 rounded-full transition-all duration-500" id="progressLine" style="width: 0%;"></div>
-                </div>
-                
-                <div class="flex justify-between relative z-10">
-                    <div class="step-indicator flex flex-col items-center cursor-pointer w-10 relative group" onclick="goToStep(1)">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-blue-600 text-white ring-4 ring-white shadow-sm transition-transform group-hover:scale-110" id="indicator-1">1</div>
-                        <span class="text-[11px] mt-2 font-bold text-gray-700 whitespace-nowrap absolute top-10">ข้อมูลพื้นฐาน</span>
-                    </div>
-                    <div class="step-indicator flex flex-col items-center cursor-pointer w-10 relative group" onclick="goToStep(2)">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-300 text-gray-600 ring-4 ring-white shadow-sm transition-transform group-hover:scale-110" id="indicator-2">2</div>
-                        <span class="text-[11px] mt-2 font-bold text-gray-700 whitespace-nowrap absolute top-10">จัดการครูผู้สอน</span>
-                    </div>
-                    <div class="step-indicator flex flex-col items-center cursor-pointer w-10 relative group" onclick="goToStep(3)">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-300 text-gray-600 ring-4 ring-white shadow-sm transition-transform group-hover:scale-110" id="indicator-3">3</div>
-                        <span class="text-[11px] mt-2 font-bold text-gray-700 whitespace-nowrap absolute top-10">กำหนดคาบบังคับ</span>
-                    </div>
-                    <div class="step-indicator flex flex-col items-center cursor-pointer w-10 relative group" onclick="goToStep(4)">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-300 text-gray-600 ring-4 ring-white shadow-sm transition-transform group-hover:scale-110" id="indicator-4">4</div>
-                        <span class="text-[11px] mt-2 font-bold text-gray-700 whitespace-nowrap absolute top-10">จัดตารางสอน</span>
-                    </div>
-                    <div class="step-indicator flex flex-col items-center cursor-pointer w-10 relative group" onclick="goToStep(5)">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-300 text-gray-600 ring-4 ring-white shadow-sm transition-transform group-hover:scale-110" id="indicator-5">5</div>
-                        <span class="text-[11px] mt-2 font-bold text-indigo-700 whitespace-nowrap absolute top-10">กำหนดห้องสอน</span>
-                    </div>
-                    <div class="step-indicator flex flex-col items-center cursor-pointer w-10 relative group" onclick="goToStep(6)">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-300 text-gray-600 ring-4 ring-white shadow-sm transition-transform group-hover:scale-110" id="indicator-6">6</div>
-                        <span class="text-[11px] mt-2 font-bold text-gray-700 whitespace-nowrap absolute top-10">ดาวน์โหลด</span>
-                    </div>
-                    <div class="step-indicator flex flex-col items-center cursor-pointer w-10 relative group" onclick="goToStep(7)" id="navStep7">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-300 text-gray-600 ring-4 ring-white shadow-sm transition-transform group-hover:scale-110" id="indicator-7">7</div>
-                        <span class="text-[11px] mt-2 font-bold text-purple-700 whitespace-nowrap absolute top-10">แลกคาบสอน</span>
-                    </div>
-                    <div class="step-indicator flex flex-col items-center cursor-pointer w-10 relative hidden group" onclick="goToStep(8)" id="navStep8">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-300 text-gray-600 ring-4 ring-white shadow-sm transition-transform group-hover:scale-110" id="indicator-8">8</div>
-                        <span class="text-[11px] mt-2 font-bold text-orange-600 whitespace-nowrap absolute top-10">จัดการผู้ใช้</span>
-                    </div>
-                </div>
-            </div>
+    <!-- Floating Left Sidebar (แถบขั้นตอนลอยฝั่งซ้าย) -->
+    <aside id="floatingStepper">
+        <div id="progressLine" class="hidden"></div>
+        <div class="flex items-center justify-between px-1.5 pb-2.5 mb-2 border-b border-gray-100">
+            <span class="sidebar-title text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
+                <i class="fa-solid fa-layer-group"></i> ขั้นตอนการทำงาน
+            </span>
+            <button type="button" onclick="toggleFloatingSidebar()" title="ย่อ / ขยายแถบเมนู"
+                class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-indigo-100 text-gray-500 hover:text-indigo-600 flex items-center justify-center transition mx-auto lg:mx-0">
+                <i id="sidebarToggleIcon" class="fa-solid fa-angles-left text-xs"></i>
+            </button>
         </div>
 
+        <div class="steps-list flex flex-col gap-1">
+            <button type="button" onclick="goToStep(1)" data-step="1" class="side-step-btn" title="1. ข้อมูลพื้นฐาน">
+                <span class="step-num" id="indicator-1">1</span>
+                <span class="step-label text-xs font-semibold text-gray-700">ข้อมูลพื้นฐาน</span>
+            </button>
+            <button type="button" onclick="goToStep(2)" data-step="2" class="side-step-btn" title="2. จัดการครูผู้สอน">
+                <span class="step-num" id="indicator-2">2</span>
+                <span class="step-label text-xs font-semibold text-gray-700">จัดการครูผู้สอน</span>
+            </button>
+            <button type="button" onclick="goToStep(3)" data-step="3" class="side-step-btn" title="3. กำหนดคาบบังคับ">
+                <span class="step-num" id="indicator-3">3</span>
+                <span class="step-label text-xs font-semibold text-gray-700">กำหนดคาบบังคับ</span>
+            </button>
+            <button type="button" onclick="goToStep(4)" data-step="4" class="side-step-btn" title="4. จัดตารางสอน">
+                <span class="step-num" id="indicator-4">4</span>
+                <span class="step-label text-xs font-semibold text-gray-700">จัดตารางสอน</span>
+            </button>
+            <button type="button" onclick="goToStep(5)" data-step="5" class="side-step-btn" title="5. กำหนดห้องสอน">
+                <span class="step-num" id="indicator-5">5</span>
+                <span class="step-label text-xs font-semibold text-indigo-700">กำหนดห้องสอน</span>
+            </button>
+            <button type="button" onclick="goToStep(6)" data-step="6" class="side-step-btn" title="6. ดาวน์โหลด">
+                <span class="step-num" id="indicator-6">6</span>
+                <span class="step-label text-xs font-semibold text-gray-700">ดาวน์โหลด</span>
+            </button>
+            <div class="my-1 border-t border-gray-100 hidden lg:block"></div>
+            <button type="button" onclick="goToStep(7)" data-step="7" id="navStep7" class="side-step-btn" title="7. แลกคาบสอน">
+                <span class="step-num" id="indicator-7">7</span>
+                <span class="step-label text-xs font-bold text-purple-700">แลกคาบสอน</span>
+            </button>
+            <button type="button" onclick="goToStep(8)" data-step="8" id="navStep8" class="side-step-btn hidden" title="8. จัดการผู้ใช้">
+                <span class="step-num" id="indicator-8">8</span>
+                <span class="step-label text-xs font-bold text-orange-600">จัดการผู้ใช้</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 py-8 main-content-wrap">
         <!-- Forms Container -->
         <div class="bg-white rounded-xl shadow-md p-6 min-h-[500px]">
             
@@ -5216,7 +5321,38 @@ window.saveTeacher = () => {
             };
         })();
 
-        
+        // --- ควบคุมแถบขั้นตอนลอยฝั่งซ้าย (Floating Sidebar) ---
+        document.body.classList.add('has-floating-sidebar');
+
+        window.toggleFloatingSidebar = () => {
+            const sb = document.getElementById('floatingStepper');
+            const ico = document.getElementById('sidebarToggleIcon');
+            if (!sb) return;
+            const isCollapsed = sb.classList.toggle('collapsed');
+            document.body.classList.toggle('sidebar-collapsed', isCollapsed);
+            if (ico) ico.className = isCollapsed ? 'fa-solid fa-angles-right text-xs' : 'fa-solid fa-angles-left text-xs';
+        };
+
+        window.syncFloatingSidebar = (activeStep) => {
+            document.querySelectorAll('#floatingStepper .side-step-btn').forEach(btn => {
+                const s = parseInt(btn.getAttribute('data-step'));
+                btn.classList.remove('active', 'done');
+                if (s === activeStep) btn.classList.add('active');
+                else if (s < activeStep && activeStep <= 6) btn.classList.add('done');
+            });
+        };
+
+        // ดักจับทุกครั้งที่มีการเรียก goToStep เพื่ออัปเดตสีปุ่มฝั่งซ้ายอัตโนมัติ
+        if (typeof window.goToStep === 'function') {
+            const _origGoToStep = window.goToStep;
+            window.goToStep = function(step) {
+                const res = _origGoToStep.apply(this, arguments);
+                window.syncFloatingSidebar(parseInt(step));
+                return res;
+            };
+            window.syncFloatingSidebar(1);
+        }
+    
     </script>
 </body>
 </html>
