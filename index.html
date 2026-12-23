@@ -419,68 +419,120 @@
             
             <!-- Step 2: Teacher Setup -->
             <div id="step2" class="step-content">
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 border-b pb-2">
-                    <h2 class="text-2xl font-bold text-gray-700"><i class="fa-solid fa-users text-blue-600 mr-2"></i>ขั้นที่ 2: จัดการผู้สอนและวิชา</h2>
-                    <button onclick="resetStepData(2)" class="bg-red-50 text-red-600 hover:bg-red-500 hover:text-white border border-red-200 px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center shadow-sm mt-2 sm:mt-0">
-                        <i class="fa-solid fa-trash-can mr-2"></i> ล้างข้อมูลขั้นนี้
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 border-b pb-3 gap-3">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-700"><i class="fa-solid fa-users text-blue-600 mr-2"></i>ขั้นที่ 2: จัดการผู้สอนและครูประจำชั้น</h2>
+                        <div class="flex space-x-2 mt-2.5 bg-gray-100 p-1 rounded-lg w-fit">
+                            <button type="button" onclick="switchStep2Tab('teacher')" id="step2Tab-teacher" class="px-4 py-1.5 rounded-md text-sm font-bold bg-white text-blue-700 shadow-sm transition">
+                                <i class="fa-solid fa-chalkboard-user mr-1.5"></i>ครูผู้สอนและรายวิชา
+                            </button>
+                            <button type="button" onclick="switchStep2Tab('homeroom')" id="step2Tab-homeroom" class="px-4 py-1.5 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-200 transition">
+                                <i class="fa-solid fa-user-tie mr-1.5"></i>ข้อมูลครูประจำชั้น
+                            </button>
+                        </div>
+                    </div>
+                    <button id="btnResetStep2Teachers" onclick="resetStepData(2)" class="bg-red-50 text-red-600 hover:bg-red-500 hover:text-white border border-red-200 px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center shadow-sm self-start sm:self-center">
+                        <i class="fa-solid fa-trash-can mr-2"></i> ล้างข้อมูลรายวิชา
                     </button>
-                </div>
-                
-                <!-- ส่วนสรุปคาบสอน 3 กล่อง -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col items-center justify-center transition hover:shadow-md">
-                        <span class="text-sm text-blue-600 font-bold mb-1">1. จำนวนคาบทั้งหมด</span>
-                        <span class="text-xs text-blue-400 mb-1">(รวมทุกห้อง 5 วัน หักพักเที่ยง)</span>
-                        <span id="statTotal" class="text-4xl font-extrabold text-blue-800 mt-1">0</span>
-                    </div>
-                    <div class="bg-green-50 p-4 rounded-xl border border-green-200 shadow-sm flex flex-col items-center justify-center transition hover:shadow-md">
-                        <span class="text-sm text-green-600 font-bold mb-1">2. จำนวนคาบที่มีครูสอนแล้ว</span>
-                        <span class="text-xs text-green-400 mb-1">(อัปเดตอัตโนมัติจากตารางด้านล่าง)</span>
-                        <span id="statAssigned" class="text-4xl font-extrabold text-green-800 mt-1">0</span>
-                    </div>
-                    <div class="bg-orange-50 p-4 rounded-xl border border-orange-200 shadow-sm flex flex-col items-center justify-center transition hover:shadow-md relative overflow-hidden">
-                        <div class="absolute top-0 right-0 w-16 h-16 bg-white opacity-20 rounded-bl-full"></div>
-                        <span class="text-sm text-orange-600 font-bold mb-1">3. จำนวนคาบที่เหลือ</span>
-                        <span class="text-xs text-orange-400 mb-1">(คาบว่างที่ต้องจัดเพิ่ม)</span>
-                        <span id="statRemaining" class="text-4xl font-extrabold text-orange-800 mt-1">0</span>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap gap-2 justify-between mb-4">
-                    <div class="flex gap-2">
-                        <button class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition shadow-sm text-sm flex items-center" onclick="downloadTemplate()">
-                            <i class="fa-solid fa-download mr-2"></i>โหลดแบบฟอร์ม
-                        </button>
-                        
-                        <!-- ช่อง Input ซ่อนไว้สำหรับอัปโหลดไฟล์ -->
-                        <input type="file" id="excelUpload" accept=".xlsx, .xls" class="hidden" onchange="handleFileUpload(event)">
-                        <button class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition shadow-sm text-sm flex items-center" onclick="document.getElementById('excelUpload').click()">
-                            <i class="fa-solid fa-file-excel mr-2"></i>อัปโหลด Excel
-                        </button>
-                    </div>
-                    <button class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition shadow-sm text-sm flex items-center" onclick="openTeacherModal()">
-                        <i class="fa-solid fa-user-plus mr-2"></i>เพิ่มครูผู้สอน
+                    <button id="btnResetStep2Homeroom" onclick="resetHomeroomData()" class="hidden bg-red-50 text-red-600 hover:bg-red-500 hover:text-white border border-red-200 px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center shadow-sm self-start sm:self-center">
+                        <i class="fa-solid fa-trash-can mr-2"></i> ล้างข้อมูลครูประจำชั้น
                     </button>
                 </div>
 
-                <!-- Teacher Table -->
-                <div class="overflow-x-auto max-h-96">
-                    <table class="min-w-full divide-y divide-gray-200 border rounded-lg relative">
-                        <thead class="bg-gray-50 sticky top-0 z-10 shadow-sm">
-                            <tr>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ชื่อครู</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">วิชา (ย่อ)</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">รหัสวิชา</th>
-                                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">หน่วยกิต</th>
-                                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">คาบรวม</th>
-                                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">รูปแบบ</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ห้องที่สอน</th>
-                                <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">จัดการ</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200" id="teacherTableBody">
-                            </tbody>
-                    </table>
+                <!-- แท็บ 1: ครูผู้สอนและรายวิชา (ของเดิม) -->
+                <div id="step2Panel-teacher">
+                    <!-- ส่วนสรุปคาบสอน 3 กล่อง -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col items-center justify-center transition hover:shadow-md">
+                            <span class="text-sm text-blue-600 font-bold mb-1">1. จำนวนคาบทั้งหมด</span>
+                            <span class="text-xs text-blue-400 mb-1">(รวมทุกห้อง 5 วัน หักพักเที่ยง)</span>
+                            <span id="statTotal" class="text-4xl font-extrabold text-blue-800 mt-1">0</span>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-xl border border-green-200 shadow-sm flex flex-col items-center justify-center transition hover:shadow-md">
+                            <span class="text-sm text-green-600 font-bold mb-1">2. จำนวนคาบที่มีครูสอนแล้ว</span>
+                            <span class="text-xs text-green-400 mb-1">(อัปเดตอัตโนมัติจากตารางด้านล่าง)</span>
+                            <span id="statAssigned" class="text-4xl font-extrabold text-green-800 mt-1">0</span>
+                        </div>
+                        <div class="bg-orange-50 p-4 rounded-xl border border-orange-200 shadow-sm flex flex-col items-center justify-center transition hover:shadow-md relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-16 h-16 bg-white opacity-20 rounded-bl-full"></div>
+                            <span class="text-sm text-orange-600 font-bold mb-1">3. จำนวนคาบที่เหลือ</span>
+                            <span class="text-xs text-orange-400 mb-1">(คาบว่างที่ต้องจัดเพิ่ม)</span>
+                            <span id="statRemaining" class="text-4xl font-extrabold text-orange-800 mt-1">0</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 justify-between mb-4">
+                        <div class="flex gap-2">
+                            <button class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition shadow-sm text-sm flex items-center" onclick="downloadTemplate()">
+                                <i class="fa-solid fa-download mr-2"></i>โหลดแบบฟอร์ม
+                            </button>
+                            <input type="file" id="excelUpload" accept=".xlsx, .xls" class="hidden" onchange="handleFileUpload(event)">
+                            <button class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition shadow-sm text-sm flex items-center" onclick="document.getElementById('excelUpload').click()">
+                                <i class="fa-solid fa-file-excel mr-2"></i>อัปโหลด Excel
+                            </button>
+                        </div>
+                        <button class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition shadow-sm text-sm flex items-center" onclick="openTeacherModal()">
+                            <i class="fa-solid fa-user-plus mr-2"></i>เพิ่มครูผู้สอน
+                        </button>
+                    </div>
+
+                    <!-- Teacher Table -->
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="min-w-full divide-y divide-gray-200 border rounded-lg relative">
+                            <thead class="bg-gray-50 sticky top-0 z-10 shadow-sm">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ชื่อครู</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">วิชา (ย่อ)</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">รหัสวิชา</th>
+                                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">หน่วยกิต</th>
+                                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">คาบรวม</th>
+                                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">รูปแบบ</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ห้องที่สอน</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200" id="teacherTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- แท็บ 2: ข้อมูลครูประจำชั้น (แยกหน้าและแยกไฟล์อัปโหลดชัดเจน) -->
+                <div id="step2Panel-homeroom" class="hidden">
+                    <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5 mb-4 text-sm text-indigo-900 flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-info text-indigo-600 mt-0.5"></i>
+                        <div>
+                            <b>การใช้งานส่วนครูประจำชั้น (ไม่บังคับ):</b> กรอกหรืออัปโหลดรายชื่อครูประจำชั้นแยกตามห้องเรียน (ชื่อครูควรสะกดตรงกับแท็บ "ครูผู้สอนและรายวิชา") แล้วเลือกเปิดการแสดงผลได้ที่ <b>ขั้นที่ 6: ดาวน์โหลด</b>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 justify-between mb-4">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition shadow-sm text-sm flex items-center" onclick="downloadHomeroomTemplate()">
+                                <i class="fa-solid fa-download mr-2"></i>โหลดแบบฟอร์มครูประจำชั้น
+                            </button>
+                            <input type="file" id="homeroomExcelUpload" accept=".xlsx, .xls" class="hidden" onchange="handleHomeroomFileUpload(event)">
+                            <button type="button" class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-sm flex items-center" onclick="document.getElementById('homeroomExcelUpload').click()">
+                                <i class="fa-solid fa-file-excel mr-2"></i>อัปโหลด Excel ครูประจำชั้น
+                            </button>
+                        </div>
+                        <button type="button" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition shadow-sm text-sm flex items-center" onclick="openHomeroomModal()">
+                            <i class="fa-solid fa-plus mr-2"></i>เพิ่ม / แก้ไขห้องประจำชั้น
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="min-w-full divide-y divide-gray-200 border rounded-lg relative">
+                            <thead class="bg-gray-50 sticky top-0 z-10 shadow-sm">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-28">ห้องเรียน</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">รายชื่อครูประจำชั้น / ที่ปรึกษา</th>
+                                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-44">สถานะชื่อกับแท็บ 1</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200" id="homeroomTableBody"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -704,9 +756,36 @@
                         <div class="space-y-3 text-sm">
                             <div>
                                 <label class="font-semibold text-gray-700 block mb-1">1. ข้อมูลส่วนหัวและท้าย</label>
-                                <input type="text" id="cfgSchoolName" placeholder="ชื่อโรงเรียน" class="w-full border p-2 rounded mb-2 focus:ring-indigo-500" value="โรงเรียนตัวอย่าง" onchange="renderLivePreview()">
-                                <input type="text" id="cfgYear" placeholder="ปีการศึกษา (เช่น ภาคเรียนที่ 1/2567)" class="w-full border p-2 rounded mb-2 focus:ring-indigo-500" value="ภาคเรียนที่ 1 ประจำปีการศึกษา 2567" onchange="renderLivePreview()">
-                                <input type="text" id="cfgFooter" placeholder="ข้อความท้ายตาราง (เช่น ลงชื่อ........ผู้อำนวยการ)" class="w-full border p-2 rounded focus:ring-indigo-500" onchange="renderLivePreview()">
+                                <input type="text" id="cfgSchoolName" placeholder="ชื่อโรงเรียน" class="w-full border p-2 rounded mb-2 focus:ring-indigo-500" value="โรงเรียนตัวอย่าง" onchange="onExportConfigChange()">
+                                <input type="text" id="cfgYear" placeholder="ปีการศึกษา (เช่น ภาคเรียนที่ 1/2567)" class="w-full border p-2 rounded mb-2 focus:ring-indigo-500" value="ภาคเรียนที่ 1 ประจำปีการศึกษา 2567" onchange="onExportConfigChange()">
+                                <input type="text" id="cfgFooter" placeholder="ข้อความท้ายตาราง (เช่น ลงชื่อ........ผู้อำนวยการ)" class="w-full border p-2 rounded focus:ring-indigo-500" onchange="onExportConfigChange()">
+
+                                <!-- ตัวเลือกเปิด/ปิด และอัปโหลดตราโรงเรียน (ค่าเริ่มต้นไม่ติ๊ก) -->
+                                <div class="mt-3 pt-2.5 border-t border-gray-200">
+                                    <label class="flex items-center space-x-2 cursor-pointer font-semibold text-gray-700">
+                                        <input type="checkbox" id="chkShowLogo" onchange="onExportConfigChange()" class="rounded text-indigo-600">
+                                        <span>แสดงตราโรงเรียน (มุมซ้ายบน)</span>
+                                    </label>
+                                    <div id="logoUploadBox" class="hidden mt-2 p-2.5 bg-white border border-gray-200 rounded-xl">
+                                        <div class="flex items-center gap-3">
+                                            <div id="logoPreviewWrap" class="w-12 h-12 rounded-lg border border-dashed border-gray-300 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
+                                                <i class="fa-solid fa-image text-gray-300 text-lg"></i>
+                                            </div>
+                                            <div class="flex-1 min-w-0 space-y-1.5">
+                                                <input type="file" id="schoolLogoUpload" accept="image/png, image/jpeg, image/webp" class="hidden" onchange="handleLogoUpload(event)">
+                                                <div class="flex gap-1.5">
+                                                    <button type="button" onclick="document.getElementById('schoolLogoUpload').click()" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">
+                                                        <i class="fa-solid fa-upload mr-1"></i>อัปโหลดตรา รร.
+                                                    </button>
+                                                    <button type="button" id="btnRemoveLogo" onclick="removeSchoolLogo()" class="hidden bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-2.5 py-1.5 rounded-lg text-xs font-bold transition" title="ลบตราโรงเรียน">
+                                                        <i class="fa-solid fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                                <p class="text-[10px] text-gray-400">รองรับ PNG พื้นหลังโปร่งใส / JPG (ย่อขนาดอัตโนมัติ)</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="border-t pt-3">
@@ -1011,6 +1090,43 @@
             </div>
         </div>
 
+        <!-- Modal เพิ่ม/แก้ไขครูประจำชั้น (Step 2 แท็บ 2) -->
+        <div id="homeroomModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative">
+                <button type="button" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600" onclick="closeHomeroomModal()"><i class="fa-solid fa-times text-xl"></i></button>
+                <h3 class="text-xl font-bold mb-1 text-gray-800" id="homeroomModalTitle">กำหนดครูประจำชั้น</h3>
+                <p class="text-xs text-gray-500 mb-4">เลือกชื่อครูให้ตรงกับแท็บ "ครูผู้สอนและรายวิชา" (รองรับหลายท่านต่อห้อง)</p>
+
+                <input type="hidden" id="editHomeroomOldRoom" value="">
+                <datalist id="homeroomRoomDatalist"></datalist>
+                <datalist id="homeroomTeacherDatalist"></datalist>
+
+                <div class="space-y-3 text-sm">
+                    <div>
+                        <label class="block font-medium text-gray-700">ห้องเรียน <span class="text-red-500">*</span></label>
+                        <input type="text" id="hrRoomInput" list="homeroomRoomDatalist" class="mt-1 block w-full border border-gray-300 rounded-lg p-2 focus:border-indigo-500 focus:ring-indigo-500 font-bold text-indigo-700" placeholder="เช่น ม.3/2">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-gray-700">ครูประจำชั้นคนที่ 1 <span class="text-red-500">*</span></label>
+                        <input type="text" id="hrTeacher1" list="homeroomTeacherDatalist" class="mt-1 block w-full border border-gray-300 rounded-lg p-2 focus:border-indigo-500 focus:ring-indigo-500" placeholder="พิมพ์หรือเลือกชื่อครูคนที่ 1">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-gray-700">ครูประจำชั้นคนที่ 2 <span class="text-xs text-gray-400">(เว้นว่างได้)</span></label>
+                        <input type="text" id="hrTeacher2" list="homeroomTeacherDatalist" class="mt-1 block w-full border border-gray-300 rounded-lg p-2 focus:border-indigo-500 focus:ring-indigo-500" placeholder="พิมพ์หรือเลือกชื่อครูคนที่ 2">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-gray-700">ครูประจำชั้นคนที่ 3 / เพิ่มเติม <span class="text-xs text-gray-400">(คั่นด้วย , ได้)</span></label>
+                        <input type="text" id="hrTeacher3" list="homeroomTeacherDatalist" class="mt-1 block w-full border border-gray-300 rounded-lg p-2 focus:border-indigo-500 focus:ring-indigo-500" placeholder="เว้นว่างได้ (หากเกิน 3 คนให้คั่นด้วย ,)">
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition" onclick="closeHomeroomModal()">ยกเลิก</button>
+                    <button type="button" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-bold" onclick="saveHomeroomModal()">บันทึก</button>
+                </div>
+            </div>
+        </div>
+        
         <!-- Modal กำหนดคาบบังคับ (Step 3) -->
         <div id="assignPeriodModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
             <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 relative">
@@ -1293,7 +1409,17 @@
             roomCustomPeriods: {},    // เก็บจำนวนคาบเฉพาะห้องพิเศษ เช่น { "ม.1/1": 9 }
             assignedRooms: {},
             roomStatus: {},           // เก็บสถานะห้อง: normal, pushed, conflict
-            roomMappingConfig: { classRooms: {}, teacherRooms: {}, extraRooms: "" }
+            roomMappingConfig: { classRooms: {}, teacherRooms: {}, extraRooms: "" },
+            homeroomTeachers: {},     // เก็บครูประจำชั้นรายห้อง เช่น { "ม.3/2": { teachers: ["..."] } }
+            schoolLogo: "",           // เก็บตราโรงเรียน (Base64 PNG ย่อขนาดอัตโนมัติ)
+            exportConfig: {           // จำค่าการตั้งค่าหน้าดาวน์โหลดของโรงเรียน (Default = ปิดไว้ก่อน)
+                schoolName: "โรงเรียนตัวอย่าง",
+                year: "ภาคเรียนที่ 1 ประจำปีการศึกษา 2567",
+                footer: "",
+                showLogo: false,
+                showHomeroom: false,
+                showCoAdvisor: false
+            }
         };
 
         // ฟังก์ชันดึงข้อมูลจากหน้าจอเก็บลง State ก่อนบันทึก
@@ -2162,6 +2288,351 @@ window.saveTeacher = () => {
     window.renderTeachers();
     window.autoSave();
 };
+        // --- ระบบจัดการข้อมูลครูประจำชั้น (Step 2 แท็บ 2) ---
+        window.step2Tab = 'teacher';
+
+        window.switchStep2Tab = (tab) => {
+            window.step2Tab = tab;
+            const isHr = tab === 'homeroom';
+            const tPanel = document.getElementById('step2Panel-teacher');
+            const hPanel = document.getElementById('step2Panel-homeroom');
+            const tBtn = document.getElementById('step2Tab-teacher');
+            const hBtn = document.getElementById('step2Tab-homeroom');
+            const resetT = document.getElementById('btnResetStep2Teachers');
+            const resetH = document.getElementById('btnResetStep2Homeroom');
+
+            if (tPanel) tPanel.classList.toggle('hidden', isHr);
+            if (hPanel) hPanel.classList.toggle('hidden', !isHr);
+            if (resetT) resetT.classList.toggle('hidden', isHr);
+            if (resetH) resetH.classList.toggle('hidden', !isHr);
+
+            if (tBtn && hBtn) {
+                tBtn.className = isHr
+                    ? "px-4 py-1.5 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-200 transition"
+                    : "px-4 py-1.5 rounded-md text-sm font-bold bg-white text-blue-700 shadow-sm transition";
+                hBtn.className = isHr
+                    ? "px-4 py-1.5 rounded-md text-sm font-bold bg-white text-indigo-700 shadow-sm transition"
+                    : "px-4 py-1.5 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-200 transition";
+            }
+            if (isHr) window.renderHomeroomTable();
+        };
+
+        window.renderHomeroomTable = () => {
+            const tbody = document.getElementById('homeroomTableBody');
+            if (!tbody) return;
+            if (!window.appState.homeroomTeachers) window.appState.homeroomTeachers = {};
+            const hrMap = window.appState.homeroomTeachers;
+            const teacherNameSet = new Set((window.appState.teachers || []).map(t => String(t.name || '').trim()).filter(Boolean));
+            const rooms = Object.keys(hrMap).sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+
+            if (rooms.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-10 text-center text-gray-400 text-sm">ยังไม่มีข้อมูลครูประจำชั้น สามารถโหลดแบบฟอร์ม Excel มากรอก หรือกดปุ่ม "เพิ่ม / แก้ไขห้องประจำชั้น" ด้านบนครับ</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = '';
+            rooms.forEach(room => {
+                const entry = hrMap[room];
+                const tList = (Array.isArray(entry) ? entry : (entry?.teachers || [])).map(n => String(n || '').trim()).filter(Boolean);
+                const unmatched = tList.filter(n => !teacherNameSet.has(n));
+
+                const statusBadge = unmatched.length === 0
+                    ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-check-circle mr-1"></i>ชื่อตรงทั้งหมด</span>`
+                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800" title="ไม่พบชื่อในแท็บรายวิชา: ${escapeHtml(unmatched.join(', '))}"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ไม่ตรง ${unmatched.length} ชื่อ</span>`;
+
+                const namesHtml = tList.map((n, i) => {
+                    const warn = !teacherNameSet.has(n) ? ' text-amber-700 underline decoration-dotted' : ' text-gray-800';
+                    return `<span class="inline-block bg-indigo-50 border border-indigo-100 rounded-md px-2 py-0.5 mr-1.5 mb-1 text-xs font-semibold${warn}">${i + 1}. ${escapeHtml(n)}</span>`;
+                }).join('');
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-indigo-50/40 transition">
+                        <td class="px-4 py-3 whitespace-nowrap text-sm font-extrabold text-indigo-800">${escapeHtml(room)}</td>
+                        <td class="px-4 py-3 text-sm">${namesHtml || '<span class="text-gray-400">-</span>'}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-center">${statusBadge}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                            <button type="button" onclick="openHomeroomModal('${escapeHtml(room)}')" class="text-indigo-600 hover:text-indigo-900 mr-3" title="แก้ไข"><i class="fa-solid fa-edit"></i></button>
+                            <button type="button" onclick="deleteHomeroomRoom('${escapeHtml(room)}')" class="text-red-600 hover:text-red-900" title="ลบ"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            });
+        };
+
+        window.openHomeroomModal = (roomKey = '') => {
+            const roomDL = document.getElementById('homeroomRoomDatalist');
+            const teacherDL = document.getElementById('homeroomTeacherDatalist');
+            if (roomDL) {
+                const allRooms = [];
+                (window.appState.gradeLevels || []).forEach(g => {
+                    for (let i = 1; i <= (parseInt(g.rooms) || 0); i++) allRooms.push(`${g.name}/${i}`);
+                });
+                roomDL.innerHTML = allRooms.map(r => `<option value="${escapeHtml(r)}">`).join('');
+            }
+            if (teacherDL) {
+                const uniqueT = [...new Set((window.appState.teachers || []).map(t => String(t.name || '').trim()).filter(Boolean))].sort();
+                teacherDL.innerHTML = uniqueT.map(n => `<option value="${escapeHtml(n)}">`).join('');
+            }
+
+            document.getElementById('editHomeroomOldRoom').value = roomKey || '';
+            document.getElementById('homeroomModalTitle').innerText = roomKey ? `แก้ไขครูประจำชั้นห้อง ${roomKey}` : 'เพิ่มข้อมูลครูประจำชั้น';
+            document.getElementById('hrRoomInput').value = roomKey || '';
+
+            const entry = roomKey ? (window.appState.homeroomTeachers || {})[roomKey] : null;
+            const tList = entry ? (Array.isArray(entry) ? entry : (entry.teachers || [])) : [];
+            document.getElementById('hrTeacher1').value = tList[0] || '';
+            document.getElementById('hrTeacher2').value = tList[1] || '';
+            document.getElementById('hrTeacher3').value = tList.slice(2).join(', ');
+            document.getElementById('homeroomModal').classList.remove('hidden');
+        };
+
+        window.closeHomeroomModal = () => {
+            document.getElementById('homeroomModal').classList.add('hidden');
+        };
+
+        window.saveHomeroomModal = () => {
+            const oldRoom = document.getElementById('editHomeroomOldRoom').value.trim();
+            const room = document.getElementById('hrRoomInput').value.trim();
+            const t1 = document.getElementById('hrTeacher1').value.trim();
+            const t2 = document.getElementById('hrTeacher2').value.trim();
+            const t3Raw = document.getElementById('hrTeacher3').value.trim();
+            const t3List = t3Raw ? t3Raw.split(',').map(x => x.trim()).filter(Boolean) : [];
+            const teachers = [...new Set([t1, t2, ...t3List].filter(Boolean))];
+
+            if (!room) return showAppAlert('แจ้งเตือน', 'กรุณาระบุชื่อห้องเรียน เช่น ม.3/2', 'warning');
+            if (teachers.length === 0) return showAppAlert('แจ้งเตือน', 'กรุณาระบุชื่อครูประจำชั้นอย่างน้อย 1 ท่าน', 'warning');
+
+            if (!window.appState.homeroomTeachers) window.appState.homeroomTeachers = {};
+            if (oldRoom && oldRoom !== room) delete window.appState.homeroomTeachers[oldRoom];
+            window.appState.homeroomTeachers[room] = { teachers };
+
+            closeHomeroomModal();
+            window.renderHomeroomTable();
+            window.autoSave();
+        };
+
+        window.deleteHomeroomRoom = (roomKey) => {
+            showAppConfirm(`ต้องการลบข้อมูลครูประจำชั้นห้อง "${roomKey}" ใช่หรือไม่?`, () => {
+                if (window.appState.homeroomTeachers) delete window.appState.homeroomTeachers[roomKey];
+                window.renderHomeroomTable();
+                window.autoSave();
+            });
+        };
+
+        window.resetHomeroomData = () => {
+            showAppConfirm('ต้องการล้างข้อมูลครูประจำชั้นทั้งหมดใช่หรือไม่?\n(ไม่กระทบตารางสอนและรายวิชา)', () => {
+                window.appState.homeroomTeachers = {};
+                window.renderHomeroomTable();
+                window.autoSave();
+                showAppAlert('สำเร็จ', 'ล้างข้อมูลครูประจำชั้นเรียบร้อยแล้ว', 'success');
+            });
+        };
+
+        // ดาวน์โหลดแบบฟอร์ม Excel ครูประจำชั้น (ดึงห้องเรียนจากขั้นที่ 1 ให้อัตโนมัติ)
+        window.downloadHomeroomTemplate = async () => {
+            if (typeof ExcelJS === 'undefined') {
+                return showAppAlert('ข้อผิดพลาด', 'ไม่พบไลบรารี ExcelJS กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บครับ', 'error');
+            }
+            try {
+                const wb = new ExcelJS.Workbook();
+                const ws = wb.addWorksheet('HomeroomTeachers', { views: [{ state: 'frozen', ySplit: 1 }] });
+                ws.columns = [
+                    { header: 'ห้องเรียน', key: 'room', width: 16 },
+                    { header: 'ครูประจำชั้นคนที่ 1', key: 't1', width: 28 },
+                    { header: 'ครูประจำชั้นคนที่ 2 (ถ้ามี)', key: 't2', width: 28 },
+                    { header: 'ครูประจำชั้นคนที่ 3 (ถ้ามี)', key: 't3', width: 28 }
+                ];
+
+                const thinBorder = {
+                    top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                    left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                    bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                    right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+                };
+
+                const headRow = ws.getRow(1);
+                headRow.height = 34;
+                headRow.eachCell((cell) => {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF312E81' } };
+                    cell.font = { name: 'TH SarabunPSK', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                    cell.border = thinBorder;
+                });
+
+                const existingHr = window.appState.homeroomTeachers || {};
+                const rowsToAdd = [];
+                (window.appState.gradeLevels || []).forEach(g => {
+                    for (let i = 1; i <= (parseInt(g.rooms) || 0); i++) {
+                        const rName = `${g.name}/${i}`;
+                        const saved = existingHr[rName];
+                        const tList = saved ? (Array.isArray(saved) ? saved : (saved.teachers || [])) : [];
+                        rowsToAdd.push([rName, tList[0] || '', tList[1] || '', tList.slice(2).join(', ')]);
+                    }
+                });
+
+                if (rowsToAdd.length === 0) {
+                    rowsToAdd.push(
+                        ['ม.1/1', 'นายสมชาย ไทยดี', '', ''],
+                        ['ม.1/2', 'นายจักรวรรดิ ไชยโคตร', 'นางสาวกัญญา เลขดี', ''],
+                        ['ม.3/2', 'ครูสินปัจจัย เชยบาล', 'ครูยุวดี แก้วอารีรัตน์สกุล', 'นายอนุชา สูตรไว']
+                    );
+                }
+
+                rowsToAdd.forEach((data, idx) => {
+                    const r = ws.addRow(data);
+                    r.height = 24;
+                    r.eachCell({ includeEmpty: true }, (cell, colNum) => {
+                        cell.font = { name: 'TH SarabunPSK', size: 14, bold: colNum === 1, color: { argb: 'FF1F2937' } };
+                        cell.alignment = { horizontal: colNum === 1 ? 'center' : 'left', vertical: 'middle' };
+                        cell.border = thinBorder;
+                        if (idx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+                    });
+                });
+                ws.autoFilter = `A1:D${rowsToAdd.length + 1}`;
+
+                const wsGuide = wb.addWorksheet('คำอธิบายการกรอก');
+                wsGuide.columns = [
+                    { header: 'หัวข้อ', key: 'h', width: 28 },
+                    { header: 'คำอธิบาย', key: 'd', width: 65 }
+                ];
+                const gHead = wsGuide.getRow(1);
+                gHead.height = 28;
+                gHead.eachCell(c => {
+                    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF312E81' } };
+                    c.font = { name: 'TH SarabunPSK', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+                    c.alignment = { horizontal: 'center', vertical: 'middle' };
+                    c.border = thinBorder;
+                });
+                [
+                    ['ห้องเรียน', 'ระบุชื่อห้องให้ตรงกับขั้นที่ 1 เช่น ม.1/1, ม.3/2 (ระบบดึงรายการห้องที่มีอยู่มาเตรียมไว้ให้แล้ว)'],
+                    ['ชื่อครูประจำชั้น', 'ควรกรอกชื่อให้ตรงกับคอลัมน์ "ชื่อครู" ในไฟล์รายวิชา เพื่อให้ระบบจับคู่ลงหัวตารางสอนครูอัตโนมัติ'],
+                    ['มีครูประจำชั้นหลายคน', 'ใส่คนที่ 1–3 ในแต่ละคอลัมน์ได้เลย (หากเกิน 3 คนให้คั่นด้วยลูกน้ำ , ในคอลัมน์คนที่ 3)'],
+                    ['การแสดงผลบน PDF', 'หากมีที่ปรึกษาร่วม 1 คนจะแสดงชื่อเต็ม แต่หากมีที่ปรึกษาร่วมเกิน 1 คนระบบจะแสดงเฉพาะชื่อจริงคั่นด้วย , ให้โดยอัตโนมัติ']
+                ].forEach(item => {
+                    const r = wsGuide.addRow(item);
+                    r.height = 24;
+                    r.eachCell({ includeEmpty: true }, (c, colNum) => {
+                        c.font = { name: 'TH SarabunPSK', size: 14, bold: colNum === 1 };
+                        c.alignment = { vertical: 'middle', wrapText: true };
+                        c.border = thinBorder;
+                    });
+                });
+
+                const buffer = await wb.xlsx.writeBuffer();
+                const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Talangson_แบบฟอร์มครูประจำชั้น.xlsx';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                console.error(err);
+                showAppAlert('ข้อผิดพลาด', 'ไม่สามารถสร้างไฟล์แบบฟอร์มครูประจำชั้นได้: ' + err.message, 'error');
+            }
+        };
+
+        window.handleHomeroomFileUpload = (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    if (!window.appState.homeroomTeachers) window.appState.homeroomTeachers = {};
+                    let count = 0;
+                    for (let i = 1; i < jsonData.length; i++) {
+                        const row = jsonData[i];
+                        if (!row || !row[0]) continue;
+                        const room = String(row[0]).trim();
+                        const teachers = [];
+                        for (let c = 1; c < row.length; c++) {
+                            if (row[c]) {
+                                String(row[c]).split(',').map(x => x.trim()).filter(Boolean).forEach(n => {
+                                    if (!teachers.includes(n)) teachers.push(n);
+                                });
+                            }
+                        }
+                        if (room && teachers.length > 0) {
+                            window.appState.homeroomTeachers[room] = { teachers };
+                            count++;
+                        }
+                    }
+                    window.renderHomeroomTable();
+                    window.autoSave();
+                    showAppAlert('อัปโหลดสำเร็จ', `นำเข้าข้อมูลครูประจำชั้นเรียบร้อยแล้วจำนวน <b>${count} ห้อง</b>`, 'success');
+                } catch (err) {
+                    showAppAlert('ข้อผิดพลาด', 'ไม่สามารถอ่านไฟล์ Excel ได้: ' + err.message, 'error');
+                }
+                document.getElementById('homeroomExcelUpload').value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        // ฟังก์ชันดึงข้อมูลห้องประจำชั้น + ที่ปรึกษาร่วมของครู 1 ท่าน
+        window.getTeacherHomeroomInfo = (teacherName) => {
+            const hrMap = window.appState.homeroomTeachers || {};
+            const target = String(teacherName || '').trim();
+            if (!target) return null;
+
+            const myRooms = [];
+            const coSet = new Set();
+            Object.keys(hrMap).sort((a, b) => a.localeCompare(b, 'th', { numeric: true })).forEach(room => {
+                const entry = hrMap[room];
+                const tList = (Array.isArray(entry) ? entry : (entry?.teachers || [])).map(n => String(n || '').trim()).filter(Boolean);
+                if (tList.includes(target)) {
+                    myRooms.push(room);
+                    tList.forEach(n => { if (n !== target) coSet.add(n); });
+                }
+            });
+
+            if (myRooms.length === 0) return null;
+            const coAdvisors = Array.from(coSet);
+            return {
+                rooms: myRooms,
+                roomsText: myRooms.join(', '),
+                coAdvisors,
+                // มีที่ปรึกษาร่วม 1 คน -> ใส่ชื่อเต็ม, ถ้าเกิน 1 คน -> ใส่เฉพาะชื่อจริงคั่นด้วย ", "
+                coAdvisorsText: coAdvisors.length === 1
+                    ? coAdvisors[0]
+                    : coAdvisors.map(n => window.getShortTeacherName(n)).join(', ')
+            };
+        };
+
+        // ฟังก์ชันดึงข้อความครูประจำชั้นสำหรับตารางนักเรียน
+        window.getStudentHomeroomText = (roomKey) => {
+            const hrMap = window.appState.homeroomTeachers || {};
+            const entry = hrMap[roomKey];
+            if (!entry) return '';
+            const tList = (Array.isArray(entry) ? entry : (entry?.teachers || [])).map(n => String(n || '').trim()).filter(Boolean);
+            if (tList.length === 0) return '';
+            if (tList.length === 1) return `ครูประจำชั้น: ${tList[0]}`;
+            if (tList.length === 2) return `ครูประจำชั้น: ${tList[0]}, ${tList[1]}`;
+            return `ครูประจำชั้น: ${tList.map(n => window.getShortTeacherName(n)).join(', ')}`;
+        };
+
+        // ฟังก์ชันประกอบบรรทัดข้อมูลครูประจำชั้นบนหัวตาราง (ใช้ร่วมกันทั้ง Live Preview และ PDF)
+        window.getExportHomeroomLine = (tab, keyName, config) => {
+            if (!config.showHomeroom) return '';
+            if (tab === 'teacher') {
+                const info = window.getTeacherHomeroomInfo(keyName);
+                if (!info) return '';
+                let line = `ประจำชั้นห้อง ${info.roomsText}`;
+                if (config.showCoAdvisor && info.coAdvisors.length > 0) {
+                    line += `  |  ที่ปรึกษาร่วม: ${info.coAdvisorsText}`;
+                }
+                return line;
+            }
+            if (tab === 'student') {
+                return window.getStudentHomeroomText(keyName);
+            }
+            return '';
+        };
     
         // --- ระบบ Custom Pop-up ---
         window.showAppAlert = (title, message, type = 'info') => {
@@ -4220,10 +4691,139 @@ window.saveTeacher = () => {
             return name.split(' ')[0]; // เอาเฉพาะคำแรกก่อนเว้นวรรค
         };
 
+        // ค่าเริ่มต้น Export Config (สำหรับโรงเรียนที่ยังไม่เคยตั้งค่า จะปิดตรา รร. และครูประจำชั้นไว้ก่อน)
+        window.getExportConfigState = () => {
+            if (!window.appState.exportConfig) {
+                window.appState.exportConfig = {
+                    schoolName: document.getElementById('cfgSchoolName')?.value || "โรงเรียนตัวอย่าง",
+                    year: document.getElementById('cfgYear')?.value || "ภาคเรียนที่ 1 ประจำปีการศึกษา 2567",
+                    footer: document.getElementById('cfgFooter')?.value || "",
+                    showLogo: false,
+                    showHomeroom: false,
+                    showCoAdvisor: false
+                };
+            }
+            return window.appState.exportConfig;
+        };
+
+        window.updateLogoPreviewUI = () => {
+            const wrap = document.getElementById('logoPreviewWrap');
+            const btnRem = document.getElementById('btnRemoveLogo');
+            const box = document.getElementById('logoUploadBox');
+            const cfg = window.getExportConfigState();
+
+            if (box) box.classList.toggle('hidden', !cfg.showLogo);
+            if (!wrap) return;
+            if (window.appState.schoolLogo) {
+                wrap.innerHTML = `<img src="${window.appState.schoolLogo}" alt="ตราโรงเรียน" class="w-full h-full object-contain p-0.5">`;
+                if (btnRem) btnRem.classList.remove('hidden');
+            } else {
+                wrap.innerHTML = `<i class="fa-solid fa-image text-gray-300 text-lg"></i>`;
+                if (btnRem) btnRem.classList.add('hidden');
+            }
+        };
+
+        window.restoreExportConfigUI = () => {
+            const cfg = window.getExportConfigState();
+            const elSchool = document.getElementById('cfgSchoolName');
+            const elYear = document.getElementById('cfgYear');
+            const elFooter = document.getElementById('cfgFooter');
+            const elLogo = document.getElementById('chkShowLogo');
+            if (elSchool && cfg.schoolName !== undefined) elSchool.value = cfg.schoolName;
+            if (elYear && cfg.year !== undefined) elYear.value = cfg.year;
+            if (elFooter && cfg.footer !== undefined) elFooter.value = cfg.footer;
+            if (elLogo) elLogo.checked = !!cfg.showLogo;
+            window.updateLogoPreviewUI();
+        };
+
+        // บันทึกค่าที่ติ๊ก/กรอกในขั้นที่ 6 ลงฐานข้อมูลโรงเรียนอัตโนมัติ
+        window.onExportConfigChange = () => {
+            const cfg = window.getExportConfigState();
+            const elSchool = document.getElementById('cfgSchoolName');
+            const elYear = document.getElementById('cfgYear');
+            const elFooter = document.getElementById('cfgFooter');
+            const elLogo = document.getElementById('chkShowLogo');
+            const elHr = document.getElementById('chkShowHomeroom');
+            const elCo = document.getElementById('chkShowCoAdvisor');
+
+            if (elSchool) cfg.schoolName = elSchool.value;
+            if (elYear) cfg.year = elYear.value;
+            if (elFooter) cfg.footer = elFooter.value;
+            if (elLogo) cfg.showLogo = elLogo.checked;
+            if (elHr) cfg.showHomeroom = elHr.checked;
+            if (elCo) cfg.showCoAdvisor = elCo.checked;
+
+            const coWrap = document.getElementById('coAdvisorOptionWrap');
+            if (coWrap) coWrap.classList.toggle('hidden', !cfg.showHomeroom);
+
+            const noHrHint = document.getElementById('noHomeroomHint');
+            if (noHrHint) {
+                const hasHrData = Object.keys(window.appState.homeroomTeachers || {}).length > 0;
+                noHrHint.classList.toggle('hidden', !cfg.showHomeroom || hasHrData);
+            }
+
+            window.updateLogoPreviewUI();
+            window.renderLivePreview();
+            window.autoSave();
+        };
+
+        // อัปโหลดและย่อขนาดตราโรงเรียนอัตโนมัติผ่าน Canvas (คงพื้นหลังโปร่งใส PNG, ขนาดเล็กบันทึกไว)
+        window.handleLogoUpload = (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                return showAppAlert('ไฟล์ไม่ถูกต้อง', 'กรุณาเลือกไฟล์รูปภาพ (PNG, JPG หรือ WEBP)', 'warning');
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxSide = 220;
+                    let w = img.naturalWidth || img.width;
+                    let h = img.naturalHeight || img.height;
+                    if (w > maxSide || h > maxSide) {
+                        const ratio = Math.min(maxSide / w, maxSide / h);
+                        w = Math.round(w * ratio);
+                        h = Math.round(h * ratio);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    window.appState.schoolLogo = canvas.toDataURL('image/png');
+                    const cfg = window.getExportConfigState();
+                    cfg.showLogo = true;
+                    const elLogo = document.getElementById('chkShowLogo');
+                    if (elLogo) elLogo.checked = true;
+
+                    window.updateLogoPreviewUI();
+                    window.renderLivePreview();
+                    window.autoSave();
+                };
+                img.onerror = () => showAppAlert('ข้อผิดพลาด', 'ไม่สามารถอ่านไฟล์รูปภาพนี้ได้', 'error');
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        };
+
+        window.removeSchoolLogo = () => {
+            window.appState.schoolLogo = "";
+            window.updateLogoPreviewUI();
+            window.renderLivePreview();
+            window.autoSave();
+        };
+
         // สลับแท็บระบบดาวน์โหลด
         window.switchExportTab = (tab) => {
             currentExportTab = tab;
-            currentPreviewIndex = 0; // รีเซตหน้าพรีวิวเมื่อเปลี่ยนแท็บ
+            currentPreviewIndex = 0;
+            const cfg = window.getExportConfigState();
+            const hasHrData = Object.keys(window.appState.homeroomTeachers || {}).length > 0;
+
             ['teacher', 'student', 'room'].forEach(t => {
                 const btn = document.getElementById(`tabBtn-${t}`);
                 if(t === tab) {
@@ -4236,7 +4836,13 @@ window.saveTeacher = () => {
                     btn.classList.remove('shadow-sm');
                 }
             });
-            // ปรับกล่อง Checkbox ให้ตรงกับแท็บ
+
+            const hrHintHtml = `
+                <div id="noHomeroomHint" class="${(cfg.showHomeroom && !hasHrData) ? '' : 'hidden'} mt-1.5 p-2 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-800">
+                    ยังไม่ได้กรอกข้อมูลครูประจำชั้น
+                    <button type="button" onclick="goToStep(2); setTimeout(() => switchStep2Tab('homeroom'), 350);" class="underline font-bold text-indigo-700 ml-1">ไปเพิ่มที่ขั้นที่ 2</button>
+                </div>`;
+
             const cbContainer = document.getElementById('cfgCheckboxes');
             if (tab === 'teacher') {
                 cbContainer.innerHTML = `
@@ -4245,6 +4851,19 @@ window.saveTeacher = () => {
                     <label class="flex items-center space-x-2"><input type="checkbox" id="chkSubjCode" checked onchange="renderLivePreview()" class="rounded text-indigo-600"><span>แสดงรหัสวิชา</span></label>
                     <label class="flex items-center space-x-2"><input type="checkbox" id="chkStudentRoom" checked onchange="renderLivePreview()" class="rounded text-indigo-600"><span>แสดงห้องนักเรียน</span></label>
                     <label class="flex items-center space-x-2"><input type="checkbox" id="chkTeachRoom" checked onchange="renderLivePreview()" class="rounded text-indigo-600"><span>แสดงห้องที่ทำการสอน</span></label>
+                    <div class="pt-2 mt-2 border-t border-gray-200 space-y-1.5">
+                        <label class="flex items-center space-x-2 cursor-pointer font-medium text-indigo-900">
+                            <input type="checkbox" id="chkShowHomeroom" ${cfg.showHomeroom ? 'checked' : ''} onchange="onExportConfigChange()" class="rounded text-indigo-600">
+                            <span>แสดงห้องประจำชั้น (หัวตาราง)</span>
+                        </label>
+                        <div id="coAdvisorOptionWrap" class="${cfg.showHomeroom ? '' : 'hidden'} pl-6">
+                            <label class="flex items-center space-x-2 cursor-pointer text-xs text-gray-700">
+                                <input type="checkbox" id="chkShowCoAdvisor" ${cfg.showCoAdvisor ? 'checked' : ''} onchange="onExportConfigChange()" class="rounded text-indigo-600">
+                                <span>แสดงชื่อครูที่ปรึกษาร่วมด้วย</span>
+                            </label>
+                        </div>
+                        ${hrHintHtml}
+                    </div>
                 `;
             } else if (tab === 'student') {
                 cbContainer.innerHTML = `
@@ -4252,6 +4871,13 @@ window.saveTeacher = () => {
                     <label class="flex items-center space-x-2"><input type="checkbox" id="chkSubjCode" checked onchange="renderLivePreview()" class="rounded text-indigo-600"><span>แสดงรหัสวิชา</span></label>
                     <label class="flex items-center space-x-2"><input type="checkbox" id="chkTeacherName" checked onchange="renderLivePreview()" class="rounded text-indigo-600"><span>แสดงชื่อครูผู้สอน</span></label>
                     <label class="flex items-center space-x-2"><input type="checkbox" id="chkTeachRoom" checked onchange="renderLivePreview()" class="rounded text-indigo-600"><span>แสดงห้องที่เรียน</span></label>
+                    <div class="pt-2 mt-2 border-t border-gray-200">
+                        <label class="flex items-center space-x-2 cursor-pointer font-medium text-indigo-900">
+                            <input type="checkbox" id="chkShowHomeroom" ${cfg.showHomeroom ? 'checked' : ''} onchange="onExportConfigChange()" class="rounded text-indigo-600">
+                            <span>แสดงครูประจำชั้น (หัวตาราง)</span>
+                        </label>
+                        ${hrHintHtml}
+                    </div>
                 `;
             } else if (tab === 'room') {
                 cbContainer.innerHTML = `
@@ -4261,6 +4887,7 @@ window.saveTeacher = () => {
                     <label class="flex items-center space-x-2"><input type="checkbox" id="chkStudentRoom" checked onchange="renderLivePreview()" class="rounded text-indigo-600"><span>แสดงห้องนักเรียนที่มาเรียน</span></label>
                 `;
             }
+            window.restoreExportConfigUI();
             renderLivePreview(true);
         };
 
@@ -4413,12 +5040,16 @@ window.saveTeacher = () => {
         window.createTableHTML = (title, targetKey, targetData, config) => {
             const periodsCount = parseInt(window.appState.config?.periods) || 9;
             const weekDays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.'];
+            const hasLogo = !!(config.showLogo && config.schoolLogo);
+            const homeroomLine = window.getExportHomeroomLine ? window.getExportHomeroomLine(config.tab, targetKey, config) : '';
             let html = `
             <div class="print-page-break bg-white border-2 border-black p-4 w-full mb-6 text-black" style="font-family: 'Prompt', sans-serif; page-break-inside: avoid; break-inside: avoid;">
-                <div class="text-center mb-3">
-                    ${config.schoolName ? `<h2 class="font-bold text-lg leading-tight">${config.schoolName}</h2>` : ''}
-                    ${config.year ? `<p class="text-sm font-semibold leading-tight">${config.year}</p>` : ''}
-                    <h3 class="font-bold text-base mt-1 leading-tight">${title}</h3>
+                <div class="relative text-center mb-3 min-h-[54px] flex flex-col justify-center ${hasLogo ? 'px-16' : ''}">
+                    ${hasLogo ? `<img src="${config.schoolLogo}" alt="ตราโรงเรียน" class="absolute left-0 top-1/2 -translate-y-1/2 max-h-14 max-w-[60px] object-contain">` : ''}
+                    ${config.schoolName ? `<h2 class="font-bold text-lg leading-tight">${escapeHtml(config.schoolName)}</h2>` : ''}
+                    ${config.year ? `<p class="text-sm font-semibold leading-tight">${escapeHtml(config.year)}</p>` : ''}
+                    <h3 class="font-bold text-base mt-0.5 leading-tight">${escapeHtml(title)}</h3>
+                    ${homeroomLine ? `<p class="text-xs font-semibold text-gray-800 mt-0.5 leading-tight">${escapeHtml(homeroomLine)}</p>` : ''}
                 </div>
                 <table class="w-full text-center border-collapse border border-black text-xs">
                     <thead>
@@ -4490,7 +5121,11 @@ window.saveTeacher = () => {
                 showStudentRoom: document.getElementById('chkStudentRoom')?.checked ?? true,
                 showTeachRoom: document.getElementById('chkTeachRoom')?.checked ?? true,
                 showTeacherName: document.getElementById('chkTeacherName')?.checked ?? true,
-            };
+               showLogo: document.getElementById('chkShowLogo')?.checked ?? !!window.getExportConfigState().showLogo,
+               schoolLogo: window.appState.schoolLogo || '',
+               showHomeroom: document.getElementById('chkShowHomeroom')?.checked ?? !!window.getExportConfigState().showHomeroom,
+               showCoAdvisor: document.getElementById('chkShowCoAdvisor')?.checked ?? !!window.getExportConfigState().showCoAdvisor
+           };
 
             // 🌟 สร้างรายชื่อลงใน Dropdown ค้นหา
             if (refreshList) {
@@ -4716,9 +5351,9 @@ window.saveTeacher = () => {
             return window._thaiFontCache;
         }
 
-        // สร้างและดาวน์โหลดไฟล์ Vector PDF แท้ (คมชัด ไม่แหว่ง ไม่ล้นหน้า 100%)
         window.executeDownload = async () => {
             const exportData = window.buildExportData();
+            const savedCfg = window.getExportConfigState();
             const config = {
                 tab: currentExportTab,
                 schoolName: document.getElementById('cfgSchoolName').value.trim(),
@@ -4730,6 +5365,10 @@ window.saveTeacher = () => {
                 showStudentRoom: document.getElementById('chkStudentRoom')?.checked ?? true,
                 showTeachRoom: document.getElementById('chkTeachRoom')?.checked ?? true,
                 showTeacherName: document.getElementById('chkTeacherName')?.checked ?? true,
+                showLogo: document.getElementById('chkShowLogo')?.checked ?? !!savedCfg.showLogo,
+                schoolLogo: window.appState.schoolLogo || '',
+                showHomeroom: document.getElementById('chkShowHomeroom')?.checked ?? !!savedCfg.showHomeroom,
+                showCoAdvisor: document.getElementById('chkShowCoAdvisor')?.checked ?? !!savedCfg.showCoAdvisor,
                 cols: parseInt(document.getElementById('cfgColumns').value) || 1
             };
 
@@ -4745,7 +5384,19 @@ window.saveTeacher = () => {
 
             window.showLoader();
             try {
-                const fonts = await loadThaiFontsForJsPDF();
+                const getImageMeta = (dataUrl) => new Promise((resolve) => {
+                    if (!dataUrl) return resolve(null);
+                    const img = new Image();
+                    img.onload = () => resolve({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
+                    img.onerror = () => resolve(null);
+                    img.src = dataUrl;
+                });
+
+                const [fonts, logoMeta] = await Promise.all([
+                    loadThaiFontsForJsPDF(),
+                    (config.showLogo && config.schoolLogo) ? getImageMeta(config.schoolLogo) : Promise.resolve(null)
+                ]);
+
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
@@ -4757,18 +5408,15 @@ window.saveTeacher = () => {
                 const periodsCount = parseInt(window.appState.config?.periods) || 9;
                 const weekDays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.'];
 
-                // A4 แนวตั้ง (210 x 297 mm) — สัดส่วนกรอบ ~1.42:1 สมส่วนเหมือนภาพตัวอย่าง
-                // ตารางห้อง (room) ล็อกเป็น บน-ล่าง (2 ห้อง/หน้า) อัตโนมัติ
                 const pageW = 210, pageH = 297;
                 const useCols = (currentExportTab === 'room' || config.cols === 1) ? 1 : 2;
                 const layout = useCols === 1
-                    ? { cols: 1, rows: 2, perPage: 2, margin: 10, gap: 8, pad: 4, titleFs: 13.5, subFs: 10.5, thFs: 9, timeFs: 7, cellFs: 9.5, subCellFs: 8.2, lineGap: 3.4 }
-                    : { cols: 2, rows: 4, perPage: 8, margin: 7, gap: 5, pad: 2, titleFs: 8.2, subFs: 6.8, thFs: 6, timeFs: 4.5, cellFs: 6.2, subCellFs: 5.4, lineGap: 2.15 };
+                    ? { cols: 1, rows: 2, perPage: 2, margin: 10, gap: 8, pad: 4, titleFs: 13.5, subFs: 10.5, hrFs: 9.5, thFs: 9, timeFs: 7, cellFs: 9.5, subCellFs: 8.2, lineGap: 3.4, logoMaxW: 19, logoMaxH: 17 }
+                    : { cols: 2, rows: 4, perPage: 8, margin: 7, gap: 5, pad: 2, titleFs: 8.2, subFs: 6.8, hrFs: 6.0, thFs: 6, timeFs: 4.5, cellFs: 6.2, subCellFs: 5.4, lineGap: 2.15, logoMaxW: 10.5, logoMaxH: 9.8 };
 
                 const cardW = (pageW - (layout.margin * 2) - (layout.gap * (layout.cols - 1))) / layout.cols;
                 const cardH = (pageH - (layout.margin * 2) - (layout.gap * (layout.rows - 1))) / layout.rows;
 
-                // ฟังก์ชันวาดข้อความพร้อมย่อฟอนต์อัตโนมัติถ้าข้อความกว้างเกินช่อง (กันข้อความล้น/ชนเส้น 100%)
                 const drawFitText = (text, cx, cy, maxW, baseFs, style = 'normal', color = [0, 0, 0]) => {
                     if (!text) return;
                     pdf.setFont('Sarabun', style);
@@ -4788,6 +5436,8 @@ window.saveTeacher = () => {
                     const title = currentExportTab === 'teacher' ? `ตารางสอน: ${titleName}` :
                                   currentExportTab === 'student' ? `ตารางเรียนนักเรียนชั้น ${keyName}` :
                                   `ตารางการใช้ห้อง: ${keyName}`;
+                    const homeroomLine = window.getExportHomeroomLine ? window.getExportHomeroomLine(currentExportTab, keyName, config) : '';
+                    const hasLogo = !!(config.showLogo && config.schoolLogo && logoMeta);
 
                     // 1. กรอบนอกครอบทั้งตาราง
                     pdf.setDrawColor(0, 0, 0);
@@ -4797,23 +5447,48 @@ window.saveTeacher = () => {
                     const innerX = cardX + layout.pad;
                     const innerW = cardW - (layout.pad * 2);
                     const centerX = cardX + (cardW / 2);
-                    let curY = cardY + layout.pad;
+                    const headerStartY = cardY + layout.pad;
+                    let curY = headerStartY;
 
-                    // 2. หัวตาราง (โรงเรียน / ภาคเรียน / ชื่อครูหรือห้อง)
+                    // กันระยะข้อความหัวตารางซ้าย-ขวาเท่ากันเมื่อเปิดตราโรงเรียน เพื่อให้ชื่อ รร. ยังอยู่กึ่งกลางเป๊ะไม่ทับตรา
+                    const estLogoW = hasLogo ? Math.min(layout.logoMaxW, layout.logoMaxH * (logoMeta.w / logoMeta.h)) : 0;
+                    const headerTextMaxW = hasLogo ? Math.max(20, innerW - ((estLogoW + 2.5) * 2)) : innerW;
+
+                    // 2. หัวตาราง (โรงเรียน / ภาคเรียน / ชื่อครูหรือห้อง / ครูประจำชั้นถ้าเปิดใช้)
                     const hStep = layout.titleFs * 0.42;
                     if (config.schoolName) {
                         curY += hStep * 0.55;
-                        drawFitText(config.schoolName, centerX, curY, innerW, layout.titleFs, 'bold');
+                        drawFitText(config.schoolName, centerX, curY, headerTextMaxW, layout.titleFs, 'bold');
                         curY += hStep * 0.55;
                     }
                     if (config.year) {
                         curY += (layout.subFs * 0.42) * 0.55;
-                        drawFitText(config.year, centerX, curY, innerW, layout.subFs, 'normal');
+                        drawFitText(config.year, centerX, curY, headerTextMaxW, layout.subFs, 'normal');
                         curY += (layout.subFs * 0.42) * 0.55;
                     }
                     curY += (layout.subFs * 0.42) * 0.6;
-                    drawFitText(title, centerX, curY, innerW, layout.subFs, 'bold');
-                    curY += (layout.subFs * 0.42) * 0.7 + 1;
+                    drawFitText(title, centerX, curY, headerTextMaxW, layout.subFs, 'bold');
+                    curY += (layout.subFs * 0.42) * 0.65;
+
+                    if (homeroomLine) {
+                        curY += (layout.hrFs * 0.42) * 0.5;
+                        drawFitText(homeroomLine, centerX, curY, headerTextMaxW, layout.hrFs, 'normal', [30, 41, 59]);
+                        curY += (layout.hrFs * 0.42) * 0.55;
+                    }
+                    curY += 1;
+
+                    // วาดตราโรงเรียนมุมซ้ายบน (คงสัดส่วนภาพเดิม ไม่บีบเบี้ยว)
+                    if (hasLogo) {
+                        const availH = Math.max(6, (curY - 1) - headerStartY);
+                        let lH = Math.min(availH, layout.logoMaxH);
+                        let lW = lH * (logoMeta.w / logoMeta.h);
+                        if (lW > layout.logoMaxW) {
+                            lW = layout.logoMaxW;
+                            lH = lW * (logoMeta.h / logoMeta.w);
+                        }
+                        const lY = headerStartY + (availH - lH) / 2;
+                        pdf.addImage(config.schoolLogo, 'PNG', innerX, lY, lW, lH);
+                    }
 
                     // 3. พื้นที่ตาราง
                     const footerH = config.footer ? (layout.subCellFs * 0.45 + 1.5) : 0;
@@ -4824,31 +5499,26 @@ window.saveTeacher = () => {
                     const dayColW = innerW * 0.08;
                     const periodColW = (innerW - dayColW) / periodsCount;
 
-                    // พื้นหลังสีเทาอ่อนของหัวตารางและคอลัมน์วัน
                     pdf.setFillColor(243, 244, 246);
                     pdf.rect(innerX, tableY, innerW, headerH, 'F');
                     pdf.setFillColor(250, 250, 250);
                     pdf.rect(innerX, tableY + headerH, dayColW, tableH - headerH, 'F');
 
-                    // เส้นขอบตารางทั้งหมด
                     pdf.setDrawColor(0, 0, 0);
                     pdf.setLineWidth(0.22);
                     pdf.rect(innerX, tableY, innerW, tableH);
 
-                    // เส้นแนวตั้ง
                     pdf.line(innerX + dayColW, tableY, innerX + dayColW, tableY + tableH);
                     for (let p = 1; p < periodsCount; p++) {
                         const lx = innerX + dayColW + (p * periodColW);
                         pdf.line(lx, tableY, lx, tableY + tableH);
                     }
-                    // เส้นแนวนอน
                     pdf.line(innerX, tableY + headerH, innerX + innerW, tableY + headerH);
                     for (let d = 1; d < 5; d++) {
                         const ly = tableY + headerH + (d * rowH);
                         pdf.line(innerX, ly, innerX + innerW, ly);
                     }
 
-                    // ข้อความหัวตาราง
                     drawFitText('วัน', innerX + dayColW / 2, tableY + headerH / 2, dayColW - 1, layout.thFs, 'bold');
                     for (let p = 1; p <= periodsCount; p++) {
                         const colCX = innerX + dayColW + ((p - 0.5) * periodColW);
@@ -4861,7 +5531,6 @@ window.saveTeacher = () => {
                         }
                     }
 
-                    // ข้อความในแต่ละวันและคาบ
                     weekDays.forEach((day, dIdx) => {
                         const rTop = tableY + headerH + (dIdx * rowH);
                         const rMid = rTop + (rowH / 2);
@@ -4875,28 +5544,28 @@ window.saveTeacher = () => {
                             if (cell) {
                                 const lines = [];
                                 if (config.tab === 'teacher') {
-                                    if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'bold' });
+                                    if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'normal' });
                                     if (config.showSubjCode && cell.subjCode) lines.push({ text: window.getBaseSubjCode(cell.subjCode), fs: layout.subCellFs, style: 'normal' });
-                                    if (config.showStudentRoom && cell.sRoom) lines.push({ text: cell.sRoom, fs: layout.subCellFs, style: 'bold' });
+                                    if (config.showStudentRoom && cell.sRoom) lines.push({ text: cell.sRoom, fs: layout.subCellFs, style: 'normal' });
                                     if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-') lines.push({ text: `(${cell.pRoom})`, fs: layout.subCellFs, style: 'normal' });
                                 } else if (config.tab === 'student') {
-                                    if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'bold' });
+                                    if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'normal' });
                                     if (config.showSubjCode && cell.subjCode) lines.push({ text: window.getBaseSubjCode(cell.subjCode), fs: layout.subCellFs, style: 'normal' });
                                     if (!cell.isActivity && config.showTeacherName) {
                                         const tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
                                         if (tn) lines.push({ text: tn, fs: layout.subCellFs, style: 'normal', color: [55, 65, 81] });
                                     }
                                     if (config.showTeachRoom && cell.pRoom && cell.pRoom !== '-' && cell.pRoom !== 'ลานกิจกรรม') {
-                                        lines.push({ text: `(${cell.pRoom})`, fs: layout.subCellFs, style: 'bold' });
+                                        lines.push({ text: `(${cell.pRoom})`, fs: layout.subCellFs, style: 'normal' });
                                     }
                                 } else if (config.tab === 'room') {
-                                    if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'bold' });
+                                    if (config.showSubjAbbr && cell.subjAbbr) lines.push({ text: cell.subjAbbr, fs: layout.cellFs, style: 'normal' });
                                     if (config.showSubjCode && cell.subjCode) lines.push({ text: window.getBaseSubjCode(cell.subjCode), fs: layout.subCellFs, style: 'normal' });
                                     if (!cell.isActivity && config.showTeacherName) {
                                         const tn = cell.tName === 'สอนร่วม' ? 'สอนร่วม' : window.getShortTeacherName(cell.tName);
                                         if (tn) lines.push({ text: tn, fs: layout.subCellFs, style: 'normal', color: [55, 65, 81] });
                                     }
-                                    if (config.showStudentRoom && cell.sRoom) lines.push({ text: cell.sRoom, fs: layout.subCellFs, style: 'bold' });
+                                    if (config.showStudentRoom && cell.sRoom) lines.push({ text: cell.sRoom, fs: layout.subCellFs, style: 'normal' });
                                 }
 
                                 if (lines.length > 0) {
@@ -5551,6 +6220,15 @@ window.saveTeacher = () => {
             };
             window.syncFloatingSidebar(1);
         }
+    // คืนค่าครูประจำชั้น ตราโรงเรียน และค่าที่ติ๊กในขั้นที่ 6 อัตโนมัติหลังโหลดข้อมูลจากฐานข้อมูล
+        (function() {
+            const _prevRestore = window.restoreUIFromState;
+            window.restoreUIFromState = () => {
+                if (_prevRestore) _prevRestore();
+                if (window.renderHomeroomTable) window.renderHomeroomTable();
+                if (window.restoreExportConfigUI) window.restoreExportConfigUI();
+            };
+        })();
     
     </script>
 </body>
